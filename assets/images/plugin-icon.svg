@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Cartera de Proyectos">
+  <defs>
+    <linearGradient id="cdpBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F4C5C"/>
+      <stop offset="100%" stop-color="#1D7874"/>
+    </linearGradient>
+    <linearGradient id="cdpAccent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E36414"/>
+      <stop offset="100%" stop-color="#FB8B24"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#cdpBg)"/>
+  <path d="M46 38v-6a6 6 0 0 1 6-6h24a6 6 0 0 1 6 6v6" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <rect x="24" y="38" width="80" height="58" rx="12" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-width="5"/>
+  <path d="M24 62h80" stroke="#FFFFFF" stroke-width="4" stroke-opacity="0.5"/>
+  <rect x="54" y="54" width="20" height="14" rx="4" fill="url(#cdpAccent)"/>
+  <circle cx="96" cy="94" r="14" fill="url(#cdpAccent)"/>
+  <path d="M90 94l4 4 8-8" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

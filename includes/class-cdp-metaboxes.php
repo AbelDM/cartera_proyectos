@@ -1,0 +1,501 @@
+<?php
+/**
+ * Meta boxes institucionales, temporalidad, enlaces y selector visual de los 17 ODS.
+ *
+ * @package CarteraProyectos
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Clase CDP_Metaboxes.
+ */
+class CDP_Metaboxes {
+
+	/**
+	 * Nombre de la acción del nonce para guardado de metadatos.
+	 */
+	private const NONCE_ACTION = 'cdp_guardar_ficha_proyecto';
+
+	/**
+	 * Nombre del campo nonce.
+	 */
+	private const NONCE_NAME = 'cdp_ficha_nonce';
+
+	/**
+	 * Constructor.
+	 */
+	public function __construct() {
+		add_action( 'add_meta_boxes', array( $this, 'register_meta_boxes' ) );
+		add_action( 'save_post_cdp_proyecto', array( $this, 'save_meta_boxes' ), 10, 2 );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
+	}
+
+	/**
+	 * Devuelve el catálogo oficial de los 17 Objetivos de Desarrollo Sostenible (ONU)
+	 * en español con sus colores HEX institucionales.
+	 *
+	 * @return array<int, array{numero: int, nombre: string, color: string}>
+	 */
+	public static function get_ods_catalog(): array {
+		return array(
+			1  => array(
+				'numero' => 1,
+				'nombre' => __( 'Fin de la pobreza', 'cartera-proyectos' ),
+				'color'  => '#E5243B',
+			),
+			2  => array(
+				'numero' => 2,
+				'nombre' => __( 'Hambre cero', 'cartera-proyectos' ),
+				'color'  => '#DDA63A',
+			),
+			3  => array(
+				'numero' => 3,
+				'nombre' => __( 'Salud y bienestar', 'cartera-proyectos' ),
+				'color'  => '#4C9F38',
+			),
+			4  => array(
+				'numero' => 4,
+				'nombre' => __( 'Educación de calidad', 'cartera-proyectos' ),
+				'color'  => '#C5192D',
+			),
+			5  => array(
+				'numero' => 5,
+				'nombre' => __( 'Igualdad de género', 'cartera-proyectos' ),
+				'color'  => '#FF3A21',
+			),
+			6  => array(
+				'numero' => 6,
+				'nombre' => __( 'Agua limpia y saneamiento', 'cartera-proyectos' ),
+				'color'  => '#26BDE2',
+			),
+			7  => array(
+				'numero' => 7,
+				'nombre' => __( 'Energía asequible y no contaminante', 'cartera-proyectos' ),
+				'color'  => '#FCC30B',
+			),
+			8  => array(
+				'numero' => 8,
+				'nombre' => __( 'Trabajo decente y crecimiento económico', 'cartera-proyectos' ),
+				'color'  => '#A21942',
+			),
+			9  => array(
+				'numero' => 9,
+				'nombre' => __( 'Industria, innovación e infraestructura', 'cartera-proyectos' ),
+				'color'  => '#FD6925',
+			),
+			10 => array(
+				'numero' => 10,
+				'nombre' => __( 'Reducción de las desigualdades', 'cartera-proyectos' ),
+				'color'  => '#DD1367',
+			),
+			11 => array(
+				'numero' => 11,
+				'nombre' => __( 'Ciudades y comunidades sostenibles', 'cartera-proyectos' ),
+				'color'  => '#FD9D24',
+			),
+			12 => array(
+				'numero' => 12,
+				'nombre' => __( 'Producción y consumo responsables', 'cartera-proyectos' ),
+				'color'  => '#BF8B2E',
+			),
+			13 => array(
+				'numero' => 13,
+				'nombre' => __( 'Acción por el clima', 'cartera-proyectos' ),
+				'color'  => '#3F7E44',
+			),
+			14 => array(
+				'numero' => 14,
+				'nombre' => __( 'Vida submarina', 'cartera-proyectos' ),
+				'color'  => '#0A97D9',
+			),
+			15 => array(
+				'numero' => 15,
+				'nombre' => __( 'Vida de ecosistemas terrestres', 'cartera-proyectos' ),
+				'color'  => '#56C02B',
+			),
+			16 => array(
+				'numero' => 16,
+				'nombre' => __( 'Paz, justicia e instituciones sólidas', 'cartera-proyectos' ),
+				'color'  => '#00689D',
+			),
+			17 => array(
+				'numero' => 17,
+				'nombre' => __( 'Alianzas para lograr los objetivos', 'cartera-proyectos' ),
+				'color'  => '#19486A',
+			),
+		);
+	}
+
+	/**
+	 * Encola los estilos y scripts de administración únicamente en pantallas del plugin.
+	 *
+	 * @param string $hook_suffix Sufijo de la pantalla actual.
+	 * @return void
+	 */
+	public function enqueue_admin_assets( string $hook_suffix ): void {
+		$screen = get_current_screen();
+		if ( ! $screen ) {
+			return;
+		}
+
+		$is_project_screen = ( 'cdp_proyecto' === $screen->post_type );
+		$is_plugin_page    = str_contains( $hook_suffix, 'cdp-ajustes' ) || str_contains( $hook_suffix, 'cdp-acerca-de' );
+
+		if ( ! $is_project_screen && ! $is_plugin_page ) {
+			return;
+		}
+
+		wp_enqueue_style(
+			'cdp-admin-css',
+			CDP_PLUGIN_URL . 'assets/css/cdp-admin.css',
+			array(),
+			CDP_VERSION
+		);
+
+		wp_enqueue_script(
+			'cdp-admin-js',
+			CDP_PLUGIN_URL . 'assets/js/cdp-admin.js',
+			array(),
+			CDP_VERSION,
+			true
+		);
+
+		wp_localize_script(
+			'cdp-admin-js',
+			'cdpAdminL10n',
+			array(
+				'copiedText'   => __( '¡Shortcode copiado!', 'cartera-proyectos' ),
+				'copyText'     => __( 'Copiar Shortcode', 'cartera-proyectos' ),
+				'urlRequired'  => __( 'Has seleccionado redirigir a una URL externa. Por favor ingresa una URL válida (https://...).', 'cartera-proyectos' ),
+				'odsCountText' => __( 'ODS seleccionadas:', 'cartera-proyectos' ),
+			)
+		);
+	}
+
+	/**
+	 * Registra el meta box principal de ficha técnica del proyecto.
+	 *
+	 * @return void
+	 */
+	public function register_meta_boxes(): void {
+		add_meta_box(
+			'cdp_ficha_tecnica_proyecto',
+			__( 'Ficha Técnica del Proyecto (Cartera de Proyectos)', 'cartera-proyectos' ),
+			array( $this, 'render_meta_box' ),
+			'cdp_proyecto',
+			'normal',
+			'high'
+		);
+	}
+
+	/**
+	 * Obtiene todos los metadatos estructurados y sanitizados de un proyecto.
+	 *
+	 * @param int $post_id ID del proyecto.
+	 * @return array<string, mixed>
+	 */
+	public static function get_project_meta( int $post_id ): array {
+		return array(
+			'estado'               => CDP_Security::sanitize_estado( (string) get_post_meta( $post_id, '_cdp_estado', true ) ),
+			'url_externa'          => esc_url_raw( (string) get_post_meta( $post_id, '_cdp_url_externa', true ) ),
+			'comportamiento_boton' => CDP_Security::sanitize_comportamiento( (string) get_post_meta( $post_id, '_cdp_comportamiento_boton', true ) ),
+			'ejecutor'             => sanitize_text_field( (string) get_post_meta( $post_id, '_cdp_ejecutor', true ) ),
+			'co_ejecutor'          => sanitize_text_field( (string) get_post_meta( $post_id, '_cdp_co_ejecutor', true ) ),
+			'apoyo'                => sanitize_textarea_field( (string) get_post_meta( $post_id, '_cdp_apoyo', true ) ),
+			'auspicio'             => sanitize_textarea_field( (string) get_post_meta( $post_id, '_cdp_auspicio', true ) ),
+			'anio_inicio'          => CDP_Security::sanitize_anio_inicio( (string) get_post_meta( $post_id, '_cdp_anio_inicio', true ) ),
+			'anio_fin'             => CDP_Security::sanitize_anio_fin( (string) get_post_meta( $post_id, '_cdp_anio_fin', true ) ),
+			'ods'                  => CDP_Security::sanitize_ods_list( get_post_meta( $post_id, '_cdp_ods', true ) ),
+		);
+	}
+
+	/**
+	 * Renderiza el panel con pestañas de los campos personalizados del proyecto.
+	 *
+	 * @param WP_Post $post Objeto post actual.
+	 * @return void
+	 */
+	public function render_meta_box( WP_Post $post ): void {
+		wp_nonce_field( self::NONCE_ACTION, self::NONCE_NAME );
+
+		$meta    = self::get_project_meta( $post->ID );
+		$catalog = self::get_ods_catalog();
+		?>
+		<div class="cdp-metabox-wrap" data-cdp-metabox>
+			<div class="cdp-tabs-nav" role="tablist" aria-label="<?php esc_attr_e( 'Secciones de la ficha técnica', 'cartera-proyectos' ); ?>">
+				<button type="button" class="cdp-tab-btn is-active" role="tab" aria-selected="true" data-cdp-tab="general">
+					<span class="dashicons dashicons-admin-settings" aria-hidden="true"></span>
+					<?php esc_html_e( 'Estado y Enlace', 'cartera-proyectos' ); ?>
+				</button>
+				<button type="button" class="cdp-tab-btn" role="tab" aria-selected="false" data-cdp-tab="institucional">
+					<span class="dashicons dashicons-groups" aria-hidden="true"></span>
+					<?php esc_html_e( 'Actores y Temporalidad', 'cartera-proyectos' ); ?>
+				</button>
+				<button type="button" class="cdp-tab-btn" role="tab" aria-selected="false" data-cdp-tab="ods">
+					<span class="dashicons dashicons-admin-site-alt3" aria-hidden="true"></span>
+					<?php esc_html_e( 'ODS Vinculadas', 'cartera-proyectos' ); ?>
+					<span class="cdp-tab-counter" data-cdp-ods-counter><?php echo esc_html( (string) count( $meta['ods'] ) ); ?></span>
+				</button>
+			</div>
+
+			<!-- Pestaña 1: Estado y Enlace -->
+			<div class="cdp-tab-panel is-active" role="tabpanel" data-cdp-panel="general">
+				<div class="cdp-field-grid">
+					<div class="cdp-field">
+						<label for="cdp_estado"><?php esc_html_e( 'Estado del Proyecto', 'cartera-proyectos' ); ?></label>
+						<select id="cdp_estado" name="cdp_estado" class="cdp-input">
+							<option value="en_ejecucion" <?php selected( $meta['estado'], 'en_ejecucion' ); ?>>
+								<?php esc_html_e( 'En ejecución', 'cartera-proyectos' ); ?>
+							</option>
+							<option value="finalizado" <?php selected( $meta['estado'], 'finalizado' ); ?>>
+								<?php esc_html_e( 'Finalizado', 'cartera-proyectos' ); ?>
+							</option>
+						</select>
+						<p class="cdp-field-help">
+							<?php esc_html_e( 'Los proyectos finalizados siguen visibles en el catálogo con una insignia destacada de FINALIZADO.', 'cartera-proyectos' ); ?>
+						</p>
+					</div>
+
+					<div class="cdp-field">
+						<label for="cdp_comportamiento_boton"><?php esc_html_e( 'Comportamiento del botón "VER PROYECTO"', 'cartera-proyectos' ); ?></label>
+						<select id="cdp_comportamiento_boton" name="cdp_comportamiento_boton" class="cdp-input" data-cdp-behavior-select>
+							<option value="modal" <?php selected( $meta['comportamiento_boton'], 'modal' ); ?>>
+								<?php esc_html_e( 'Abrir Modal con Ficha Técnica completa', 'cartera-proyectos' ); ?>
+							</option>
+							<option value="url" <?php selected( $meta['comportamiento_boton'], 'url' ); ?>>
+								<?php esc_html_e( 'Redirigir directamente a la URL personalizable (nueva pestaña)', 'cartera-proyectos' ); ?>
+							</option>
+						</select>
+						<p class="cdp-field-help">
+							<?php esc_html_e( 'Si eliges modo Modal y agregas una URL externa, el modal incluirá un botón adicional hacia ese enlace.', 'cartera-proyectos' ); ?>
+						</p>
+					</div>
+				</div>
+
+				<div class="cdp-field cdp-field--full">
+					<label for="cdp_url_externa"><?php esc_html_e( 'URL Personalizable ("Ver más")', 'cartera-proyectos' ); ?></label>
+					<input
+						type="url"
+						id="cdp_url_externa"
+						name="cdp_url_externa"
+						class="cdp-input"
+						value="<?php echo esc_url( $meta['url_externa'] ); ?>"
+						placeholder="https://ejemplo.org/proyecto-detalle"
+						data-cdp-url-input
+					/>
+					<p class="cdp-field-help">
+						<?php esc_html_e( 'Enlace opcional hacia una landing page externa, informe, nota de prensa o micrositio específico.', 'cartera-proyectos' ); ?>
+					</p>
+					<p class="cdp-field-warning" data-cdp-url-warning hidden></p>
+				</div>
+			</div>
+
+			<!-- Pestaña 2: Actores y Temporalidad -->
+			<div class="cdp-tab-panel" role="tabpanel" data-cdp-panel="institucional">
+				<div class="cdp-section-heading"><?php esc_html_e( 'Temporalidad del Proyecto', 'cartera-proyectos' ); ?></div>
+				<div class="cdp-field-grid">
+					<div class="cdp-field">
+						<label for="cdp_anio_inicio"><?php esc_html_e( 'Año de implementación', 'cartera-proyectos' ); ?></label>
+						<input
+							type="number"
+							id="cdp_anio_inicio"
+							name="cdp_anio_inicio"
+							class="cdp-input"
+							min="1950"
+							max="2100"
+							step="1"
+							value="<?php echo esc_attr( $meta['anio_inicio'] ); ?>"
+							placeholder="2024"
+						/>
+					</div>
+
+					<div class="cdp-field">
+						<label for="cdp_anio_fin"><?php esc_html_e( 'Año de finalización', 'cartera-proyectos' ); ?></label>
+						<input
+							type="text"
+							id="cdp_anio_fin"
+							name="cdp_anio_fin"
+							class="cdp-input"
+							maxlength="30"
+							value="<?php echo esc_attr( $meta['anio_fin'] ); ?>"
+							placeholder="<?php esc_attr_e( 'Ej. 2026 o En curso', 'cartera-proyectos' ); ?>"
+						/>
+					</div>
+				</div>
+
+				<div class="cdp-section-heading"><?php esc_html_e( 'Actores e Institucionalidad', 'cartera-proyectos' ); ?></div>
+				<div class="cdp-field-grid">
+					<div class="cdp-field">
+						<label for="cdp_ejecutor"><?php esc_html_e( 'Ejecutor', 'cartera-proyectos' ); ?></label>
+						<input
+							type="text"
+							id="cdp_ejecutor"
+							name="cdp_ejecutor"
+							class="cdp-input"
+							value="<?php echo esc_attr( $meta['ejecutor'] ); ?>"
+							placeholder="<?php esc_attr_e( 'Ej. Organización principal ejecutora', 'cartera-proyectos' ); ?>"
+						/>
+					</div>
+
+					<div class="cdp-field">
+						<label for="cdp_co_ejecutor"><?php esc_html_e( 'Co-ejecutor (opcional)', 'cartera-proyectos' ); ?></label>
+						<input
+							type="text"
+							id="cdp_co_ejecutor"
+							name="cdp_co_ejecutor"
+							class="cdp-input"
+							value="<?php echo esc_attr( $meta['co_ejecutor'] ); ?>"
+							placeholder="<?php esc_attr_e( 'Ej. Entidad co-ejecutora aliada', 'cartera-proyectos' ); ?>"
+						/>
+					</div>
+				</div>
+
+				<div class="cdp-field-grid">
+					<div class="cdp-field">
+						<label for="cdp_apoyo"><?php esc_html_e( 'Con el apoyo de', 'cartera-proyectos' ); ?></label>
+						<textarea
+							id="cdp_apoyo"
+							name="cdp_apoyo"
+							rows="3"
+							class="cdp-input"
+							placeholder="<?php esc_attr_e( 'Aliados técnicos, gobiernos locales o entidades cooperantes...', 'cartera-proyectos' ); ?>"
+						><?php echo esc_textarea( $meta['apoyo'] ); ?></textarea>
+					</div>
+
+					<div class="cdp-field">
+						<label for="cdp_auspicio"><?php esc_html_e( 'Con el auspicio de', 'cartera-proyectos' ); ?></label>
+						<textarea
+							id="cdp_auspicio"
+							name="cdp_auspicio"
+							rows="3"
+							class="cdp-input"
+							placeholder="<?php esc_attr_e( 'Financiadores, agencias de cooperación o auspiciadores...', 'cartera-proyectos' ); ?>"
+						><?php echo esc_textarea( $meta['auspicio'] ); ?></textarea>
+					</div>
+				</div>
+			</div>
+
+			<!-- Pestaña 3: ODS Vinculadas -->
+			<div class="cdp-tab-panel" role="tabpanel" data-cdp-panel="ods">
+				<div class="cdp-ods-toolbar">
+					<p class="cdp-ods-summary">
+						<?php esc_html_e( 'Selecciona uno o más Objetivos de Desarrollo Sostenible (ONU) alineados a este proyecto.', 'cartera-proyectos' ); ?>
+					</p>
+					<button type="button" class="button button-secondary cdp-ods-clear" data-cdp-ods-clear>
+						<?php esc_html_e( 'Limpiar selección', 'cartera-proyectos' ); ?>
+					</button>
+				</div>
+
+				<div class="cdp-ods-grid">
+					<?php foreach ( $catalog as $ods_num => $ods ) : ?>
+						<?php $is_checked = in_array( $ods_num, $meta['ods'], true ); ?>
+						<label
+							class="cdp-ods-card <?php echo $is_checked ? 'is-selected' : ''; ?>"
+							style="--cdp-ods-color: <?php echo esc_attr( $ods['color'] ); ?>;"
+						>
+							<input
+								type="checkbox"
+								name="cdp_ods[]"
+								value="<?php echo esc_attr( (string) $ods_num ); ?>"
+								class="cdp-ods-checkbox"
+								<?php checked( $is_checked ); ?>
+							/>
+							<span class="cdp-ods-num"><?php echo esc_html( (string) $ods_num ); ?></span>
+							<span class="cdp-ods-name"><?php echo esc_html( $ods['nombre'] ); ?></span>
+							<span class="cdp-ods-check" aria-hidden="true">&#10003;</span>
+						</label>
+					<?php endforeach; ?>
+				</div>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Valida permisos, nonces y guarda los metadatos sanitizados del proyecto.
+	 *
+	 * @param int     $post_id ID del post.
+	 * @param WP_Post $post    Objeto post.
+	 * @return void
+	 */
+	public function save_meta_boxes( int $post_id, WP_Post $post ): void {
+		// 1. Verificar existencia y validez del nonce.
+		if ( ! isset( $_POST[ self::NONCE_NAME ] ) ) {
+			return;
+		}
+
+		$nonce = sanitize_text_field( wp_unslash( $_POST[ self::NONCE_NAME ] ) );
+		if ( ! wp_verify_nonce( $nonce, self::NONCE_ACTION ) ) {
+			return;
+		}
+
+		// 2. Evitar guardado en autoguardado o revisiones.
+		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
+			return;
+		}
+
+		if ( wp_is_post_revision( $post_id ) || 'cdp_proyecto' !== $post->post_type ) {
+			return;
+		}
+
+		// 3. Verificar capacidades del usuario actual.
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			return;
+		}
+
+		// 4. Sanitizar y guardar cada campo.
+		$estado = isset( $_POST['cdp_estado'] )
+			? CDP_Security::sanitize_estado( (string) wp_unslash( $_POST['cdp_estado'] ) )
+			: 'en_ejecucion';
+		update_post_meta( $post_id, '_cdp_estado', $estado );
+
+		$comportamiento = isset( $_POST['cdp_comportamiento_boton'] )
+			? CDP_Security::sanitize_comportamiento( (string) wp_unslash( $_POST['cdp_comportamiento_boton'] ) )
+			: 'modal';
+		update_post_meta( $post_id, '_cdp_comportamiento_boton', $comportamiento );
+
+		$url_externa = isset( $_POST['cdp_url_externa'] )
+			? esc_url_raw( trim( (string) wp_unslash( $_POST['cdp_url_externa'] ) ) )
+			: '';
+		update_post_meta( $post_id, '_cdp_url_externa', $url_externa );
+
+		$ejecutor = isset( $_POST['cdp_ejecutor'] )
+			? sanitize_text_field( (string) wp_unslash( $_POST['cdp_ejecutor'] ) )
+			: '';
+		update_post_meta( $post_id, '_cdp_ejecutor', $ejecutor );
+
+		$co_ejecutor = isset( $_POST['cdp_co_ejecutor'] )
+			? sanitize_text_field( (string) wp_unslash( $_POST['cdp_co_ejecutor'] ) )
+			: '';
+		update_post_meta( $post_id, '_cdp_co_ejecutor', $co_ejecutor );
+
+		$apoyo = isset( $_POST['cdp_apoyo'] )
+			? sanitize_textarea_field( (string) wp_unslash( $_POST['cdp_apoyo'] ) )
+			: '';
+		update_post_meta( $post_id, '_cdp_apoyo', $apoyo );
+
+		$auspicio = isset( $_POST['cdp_auspicio'] )
+			? sanitize_textarea_field( (string) wp_unslash( $_POST['cdp_auspicio'] ) )
+			: '';
+		update_post_meta( $post_id, '_cdp_auspicio', $auspicio );
+
+		$anio_inicio = isset( $_POST['cdp_anio_inicio'] )
+			? CDP_Security::sanitize_anio_inicio( (string) wp_unslash( $_POST['cdp_anio_inicio'] ) )
+			: '';
+		update_post_meta( $post_id, '_cdp_anio_inicio', $anio_inicio );
+
+		$anio_fin = isset( $_POST['cdp_anio_fin'] )
+			? CDP_Security::sanitize_anio_fin( (string) wp_unslash( $_POST['cdp_anio_fin'] ) )
+			: '';
+		update_post_meta( $post_id, '_cdp_anio_fin', $anio_fin );
+
+		$raw_ods = isset( $_POST['cdp_ods'] ) && is_array( $_POST['cdp_ods'] )
+			? array_map( 'sanitize_text_field', wp_unslash( $_POST['cdp_ods'] ) )
+			: array();
+		$ods     = CDP_Security::sanitize_ods_list( $raw_ods );
+		update_post_meta( $post_id, '_cdp_ods', $ods );
+	}
+}

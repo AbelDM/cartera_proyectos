@@ -1,0 +1,626 @@
+/* ==========================================================================
+   Cartera de Proyectos — Estilos del Panel de Administración
+   Meta boxes con pestañas, selector visual de 17 ODS, Ajustes y Acerca de.
+   ========================================================================== */
+
+/* Columnas de tabla en listado de proyectos */
+.cdp-admin-pill {
+	display: inline-block;
+	padding: 3px 9px;
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.cdp-admin-pill--activo {
+	background: #dcfce7;
+	color: #166534;
+}
+
+.cdp-admin-pill--finalizado {
+	background: #ffedd5;
+	color: #c2410c;
+}
+
+.cdp-admin-ods-mini-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.cdp-admin-ods-mini {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	border-radius: 4px;
+	color: #ffffff;
+	font-size: 11px;
+	font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+   Meta Box con Pestañas
+   -------------------------------------------------------------------------- */
+.cdp-metabox-wrap {
+	margin: -6px -12px -12px;
+	background: #ffffff;
+}
+
+.cdp-tabs-nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	padding: 12px 16px 0;
+	background: #f8fafc;
+	border-bottom: 1px solid #e2e8f0;
+}
+
+.cdp-tab-btn {
+	appearance: none;
+	border: 1px solid transparent;
+	border-bottom: none;
+	background: transparent;
+	color: #475569;
+	font-size: 13px;
+	font-weight: 600;
+	padding: 10px 14px;
+	border-radius: 8px 8px 0 0;
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: -1px;
+	transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.cdp-tab-btn:hover {
+	color: #0f4c5c;
+	background: rgba(15, 76, 92, 0.05);
+}
+
+.cdp-tab-btn.is-active {
+	background: #ffffff;
+	color: #0f4c5c;
+	border-color: #e2e8f0;
+}
+
+.cdp-tab-btn .dashicons {
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+}
+
+.cdp-tab-counter {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 20px;
+	height: 20px;
+	padding: 0 6px;
+	border-radius: 999px;
+	background: #0f4c5c;
+	color: #ffffff;
+	font-size: 11px;
+	font-weight: 700;
+}
+
+.cdp-tab-panel {
+	display: none;
+	padding: 20px;
+}
+
+.cdp-tab-panel.is-active {
+	display: block;
+}
+
+.cdp-section-heading {
+	font-size: 12px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: #0f4c5c;
+	margin: 4px 0 12px;
+	padding-bottom: 6px;
+	border-bottom: 1px solid #e2e8f0;
+}
+
+.cdp-field-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 16px;
+	margin-bottom: 16px;
+}
+
+.cdp-field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.cdp-field--full {
+	margin-bottom: 8px;
+}
+
+.cdp-field label {
+	font-weight: 600;
+	color: #0f172a;
+	font-size: 13px;
+}
+
+.cdp-input {
+	width: 100%;
+	padding: 8px 10px !important;
+	border: 1px solid #cbd5e1 !important;
+	border-radius: 8px !important;
+	font-size: 13.5px;
+	background: #ffffff;
+	box-sizing: border-box;
+}
+
+.cdp-input:focus {
+	border-color: #0f4c5c !important;
+	box-shadow: 0 0 0 2px rgba(15, 76, 92, 0.16) !important;
+	outline: none;
+}
+
+.cdp-input.has-error {
+	border-color: #dc2626 !important;
+	box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.15) !important;
+}
+
+.cdp-field-help {
+	margin: 0;
+	font-size: 12px;
+	color: #64748b;
+}
+
+.cdp-field-warning {
+	margin: 4px 0 0;
+	font-size: 12.5px;
+	font-weight: 600;
+	color: #b91c1c;
+	background: #fef2f2;
+	border: 1px solid #fecaca;
+	padding: 8px 10px;
+	border-radius: 6px;
+}
+
+/* Selector Visual de los 17 ODS */
+.cdp-ods-toolbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 14px;
+}
+
+.cdp-ods-summary {
+	margin: 0;
+	color: #475569;
+	font-size: 13px;
+}
+
+.cdp-ods-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+	gap: 10px;
+}
+
+.cdp-ods-card {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 10px 12px;
+	border-radius: 10px;
+	border: 2px solid #e2e8f0;
+	background: #ffffff;
+	cursor: pointer;
+	transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+	user-select: none;
+}
+
+.cdp-ods-card:hover {
+	border-color: var(--cdp-ods-color);
+	transform: translateY(-1px);
+}
+
+.cdp-ods-card.is-selected {
+	background: var(--cdp-ods-color);
+	border-color: var(--cdp-ods-color);
+	color: #ffffff;
+	box-shadow: 0 6px 14px rgba(15, 23, 42, 0.14);
+}
+
+.cdp-ods-checkbox {
+	position: absolute;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.cdp-ods-num {
+	flex-shrink: 0;
+	width: 30px;
+	height: 30px;
+	border-radius: 7px;
+	background: var(--cdp-ods-color);
+	color: #ffffff;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 13px;
+	font-weight: 800;
+}
+
+.cdp-ods-card.is-selected .cdp-ods-num {
+	background: rgba(255, 255, 255, 0.24);
+}
+
+.cdp-ods-name {
+	font-size: 12.5px;
+	font-weight: 600;
+	line-height: 1.25;
+	flex: 1 1 auto;
+}
+
+.cdp-ods-check {
+	opacity: 0;
+	font-size: 14px;
+	font-weight: 800;
+	transition: opacity 0.15s ease;
+}
+
+.cdp-ods-card.is-selected .cdp-ods-check {
+	opacity: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Páginas Admin: Ajustes y Acerca del Plugin
+   -------------------------------------------------------------------------- */
+.cdp-admin-page {
+	max-width: 1180px;
+	margin-top: 18px;
+}
+
+.cdp-admin-hero {
+	background: linear-gradient(135deg, #0f4c5c 0%, #16697a 60%, #1d7874 100%);
+	color: #ffffff;
+	padding: 28px 32px;
+	border-radius: 16px;
+	margin-bottom: 22px;
+	box-shadow: 0 10px 28px rgba(15, 76, 92, 0.2);
+}
+
+.cdp-admin-hero__badge {
+	display: inline-block;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	background: rgba(255, 255, 255, 0.16);
+	padding: 4px 12px;
+	border-radius: 999px;
+	margin-bottom: 10px;
+}
+
+.cdp-admin-hero h1 {
+	color: #ffffff;
+	margin: 0 0 8px;
+	font-size: 26px;
+	font-weight: 700;
+	padding: 0;
+}
+
+.cdp-admin-hero p {
+	margin: 0;
+	max-width: 760px;
+	font-size: 14.5px;
+	line-height: 1.6;
+	color: rgba(255, 255, 255, 0.9);
+}
+
+.cdp-admin-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 340px;
+	gap: 22px;
+	align-items: start;
+}
+
+.cdp-admin-card {
+	background: #ffffff;
+	border: 1px solid #e2e8f0;
+	border-radius: 14px;
+	padding: 24px;
+	margin-bottom: 20px;
+	box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
+.cdp-admin-card h2 {
+	margin: 0 0 12px;
+	font-size: 18px;
+	color: #0f172a;
+}
+
+.cdp-card-lead {
+	margin: 0 0 18px;
+	color: #475569;
+}
+
+.cdp-settings-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 18px;
+}
+
+.cdp-setting-item label {
+	display: block;
+	font-weight: 600;
+	margin-bottom: 6px;
+	color: #0f172a;
+}
+
+.cdp-color-row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.cdp-color-row input[type="color"] {
+	width: 48px;
+	height: 36px;
+	padding: 2px;
+	border: 1px solid #cbd5e1;
+	border-radius: 8px;
+	background: #ffffff;
+	cursor: pointer;
+}
+
+.cdp-divider {
+	border: 0;
+	border-top: 1px solid #e2e8f0;
+	margin: 22px 0;
+}
+
+.cdp-checkbox-row {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	cursor: pointer;
+}
+
+.cdp-form-actions {
+	margin-top: 20px;
+}
+
+/* Lista de seguridad */
+.cdp-security-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.cdp-security-list li {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+}
+
+.cdp-security-list p {
+	margin: 3px 0 0;
+	font-size: 12.5px;
+	color: #475569;
+}
+
+.cdp-status-dot {
+	flex-shrink: 0;
+	width: 11px;
+	height: 11px;
+	border-radius: 50%;
+	margin-top: 5px;
+}
+
+.cdp-status-dot.is-ok {
+	background: #16a34a;
+	box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+}
+
+.cdp-status-dot.is-warn {
+	background: #f59e0b;
+	box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+}
+
+/* Beneficios */
+.cdp-benefits-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px;
+}
+
+.cdp-benefit-item {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	padding: 14px;
+	border-radius: 12px;
+	background: #f8fafc;
+	border: 1px solid #e2e8f0;
+}
+
+.cdp-benefit-item .dashicons {
+	flex-shrink: 0;
+	width: 34px;
+	height: 34px;
+	font-size: 18px;
+	line-height: 34px;
+	text-align: center;
+	border-radius: 9px;
+	background: #0f4c5c;
+	color: #ffffff;
+}
+
+.cdp-benefit-item h3 {
+	margin: 0 0 4px;
+	font-size: 14px;
+	color: #0f172a;
+}
+
+.cdp-benefit-item p {
+	margin: 0;
+	font-size: 12.8px;
+	line-height: 1.5;
+	color: #475569;
+}
+
+/* Caja de Shortcode */
+.cdp-shortcode-box {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 12px 14px;
+	background: #0f172a;
+	color: #f8fafc;
+	border-radius: 10px;
+	margin: 14px 0 18px;
+	flex-wrap: wrap;
+}
+
+.cdp-shortcode-box code {
+	background: transparent;
+	color: #7dd3fc;
+	font-size: 13.5px;
+	padding: 0;
+}
+
+.cdp-params-table {
+	border-radius: 10px;
+	overflow: hidden;
+}
+
+/* Tarjeta Destacada del Autor (Abel Daza) */
+.cdp-author-card {
+	background: #ffffff;
+	border: 2px solid #0f4c5c;
+	border-radius: 16px;
+	padding: 26px 22px;
+	text-align: center;
+	box-shadow: 0 10px 28px rgba(15, 76, 92, 0.12);
+}
+
+.cdp-author-card__avatar {
+	width: 68px;
+	height: 68px;
+	margin: 0 auto 12px;
+	border-radius: 50%;
+	background: linear-gradient(135deg, #0f4c5c 0%, #e36414 100%);
+	color: #ffffff;
+	font-size: 24px;
+	font-weight: 800;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	letter-spacing: 0.04em;
+}
+
+.cdp-author-card__label {
+	display: inline-block;
+	font-size: 11px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	color: #e36414;
+	margin-bottom: 4px;
+}
+
+.cdp-author-card h2 {
+	margin: 0 0 6px;
+	font-size: 22px;
+	color: #0f172a;
+}
+
+.cdp-author-card__role {
+	margin: 0 0 18px;
+	font-size: 13px;
+	color: #475569;
+}
+
+.cdp-author-card__contact {
+	background: #f8fafc;
+	border: 1px solid #e2e8f0;
+	border-radius: 10px;
+	padding: 12px;
+	margin-bottom: 16px;
+}
+
+.cdp-author-card__phone-label {
+	font-size: 11.5px;
+	font-weight: 600;
+	color: #64748b;
+	margin-bottom: 4px;
+}
+
+.cdp-author-card__phone {
+	font-size: 17px;
+	font-weight: 800;
+	color: #0f4c5c;
+	text-decoration: none;
+}
+
+.cdp-author-card__actions {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.cdp-btn-whatsapp,
+.cdp-btn-call {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	padding: 10px 14px;
+	border-radius: 10px;
+	font-weight: 700;
+	font-size: 13.5px;
+	text-decoration: none;
+	transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.cdp-btn-whatsapp {
+	background: #16a34a;
+	color: #ffffff;
+}
+
+.cdp-btn-whatsapp:hover {
+	color: #ffffff;
+	opacity: 0.92;
+}
+
+.cdp-btn-call {
+	background: #0f4c5c;
+	color: #ffffff;
+}
+
+.cdp-btn-call:hover {
+	color: #ffffff;
+	opacity: 0.92;
+}
+
+@media (max-width: 960px) {
+	.cdp-admin-layout {
+		grid-template-columns: 1fr;
+	}
+
+	.cdp-field-grid,
+	.cdp-settings-grid,
+	.cdp-benefits-grid {
+		grid-template-columns: 1fr;
+	}
+}

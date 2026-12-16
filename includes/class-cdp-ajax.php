@@ -1,0 +1,184 @@
+<?php
+/**
+ * Endpoints AJAX públicos y autenticados para filtrado dinámico y modal de ficha técnica.
+ *
+ * @package CarteraProyectos
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Clase CDP_Ajax.
+ */
+class CDP_Ajax {
+
+	/**
+	 * Constructor.
+	 */
+	public function __construct() {
+		add_action( 'wp_ajax_cdp_filtrar', array( $this, 'handle_filter_projects' ) );
+		add_action( 'wp_ajax_nopriv_cdp_filtrar', array( $this, 'handle_filter_projects' ) );
+
+		add_action( 'wp_ajax_cdp_obtener_proyecto', array( $this, 'handle_get_project_detail' ) );
+		add_action( 'wp_ajax_nopriv_cdp_obtener_proyecto', array( $this, 'handle_get_project_detail' ) );
+	}
+
+	/**
+	 * Filtra proyectos en tiempo real sin recargar la página.
+	 *
+	 * @return void
+	 */
+	public function handle_filter_projects(): void {
+		CDP_Security::send_ajax_security_headers();
+
+		if ( ! check_ajax_referer( 'cdp_frontend_nonce', 'nonce', false ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'Solicitud no autorizada o sesión expirada.', 'cartera-proyectos' ) ),
+				403
+			);
+		}
+
+		$linea      = isset( $_POST['linea'] ) ? sanitize_title( (string) wp_unslash( $_POST['linea'] ) ) : '';
+		$lugar      = isset( $_POST['lugar'] ) ? sanitize_title( (string) wp_unslash( $_POST['lugar'] ) ) : '';
+		$estado_raw = isset( $_POST['estado'] ) ? sanitize_key( (string) wp_unslash( $_POST['estado'] ) ) : '';
+		$estado     = '' !== $estado_raw ? CDP_Security::sanitize_estado( $estado_raw ) : '';
+		$busqueda   = isset( $_POST['busqueda'] ) ? sanitize_text_field( (string) wp_unslash( $_POST['busqueda'] ) ) : '';
+		$orden      = isset( $_POST['orden'] ) ? CDP_Security::sanitize_order( (string) wp_unslash( $_POST['orden'] ) ) : 'DESC';
+		$pagina     = isset( $_POST['pagina'] ) ? max( 1, absint( $_POST['pagina'] ) ) : 1;
+		$por_pagina = isset( $_POST['por_pagina'] ) ? CDP_Security::sanitize_per_page( wp_unslash( $_POST['por_pagina'] ) ) : 12;
+
+		$query = CDP_Shortcode::build_projects_query(
+			array(
+				'linea'      => $linea,
+				'lugar'      => $lugar,
+				'estado'     => $estado,
+				'busqueda'   => $busqueda,
+				'orden'      => $orden,
+				'pagina'     => $pagina,
+				'por_pagina' => $por_pagina,
+			)
+		);
+
+		$cards_html = '';
+		if ( $query->have_posts() ) {
+			while ( $query->have_posts() ) {
+				$query->the_post();
+				$current_post = get_post();
+				if ( $current_post instanceof WP_Post ) {
+					$cards_html .= CDP_Shortcode::render_project_card( $current_post );
+				}
+			}
+			wp_reset_postdata();
+		} else {
+			$cards_html = CDP_Shortcode::render_empty_state();
+		}
+
+		wp_send_json_success(
+			array(
+				'html'       => $cards_html,
+				'pagination' => CDP_Shortcode::render_pagination( $pagina, (int) $query->max_num_pages ),
+				'total'      => (int) $query->found_posts,
+				'page'       => $pagina,
+				'max_pages'  => (int) $query->max_num_pages,
+			)
+		);
+	}
+
+	/**
+	 * Devuelve la ficha técnica completa y sanitizada de un proyecto para el modal.
+	 *
+	 * @return void
+	 */
+	public function handle_get_project_detail(): void {
+		CDP_Security::send_ajax_security_headers();
+
+		if ( ! check_ajax_referer( 'cdp_frontend_nonce', 'nonce', false ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'Solicitud no autorizada o sesión expirada.', 'cartera-proyectos' ) ),
+				403
+			);
+		}
+
+		$project_id = isset( $_POST['project_id'] ) ? absint( $_POST['project_id'] ) : 0;
+		if ( $project_id <= 0 ) {
+			wp_send_json_error(
+				array( 'message' => __( 'Proyecto no válido.', 'cartera-proyectos' ) ),
+				400
+			);
+		}
+
+		$post = get_post( $project_id );
+		if ( ! $post instanceof WP_Post || 'cdp_proyecto' !== $post->post_type || 'publish' !== $post->post_status ) {
+			wp_send_json_error(
+				array( 'message' => __( 'El proyecto solicitado no se encuentra disponible.', 'cartera-proyectos' ) ),
+				404
+			);
+		}
+
+		$meta    = CDP_Metaboxes::get_project_meta( $post->ID );
+		$catalog = CDP_Metaboxes::get_ods_catalog();
+
+		$lineas_terms  = get_the_terms( $post->ID, 'cdp_linea_accion' );
+		$lugares_terms = get_the_terms( $post->ID, 'cdp_lugar' );
+
+		$lineas = array();
+		if ( ! is_wp_error( $lineas_terms ) && ! empty( $lineas_terms ) ) {
+			foreach ( $lineas_terms as $term ) {
+				$lineas[] = $term->name;
+			}
+		}
+
+		$lugares = array();
+		if ( ! is_wp_error( $lugares_terms ) && ! empty( $lugares_terms ) ) {
+			foreach ( $lugares_terms as $term ) {
+				$lugares[] = $term->name;
+			}
+		}
+
+		$ods_items = array();
+		foreach ( $meta['ods'] as $ods_num ) {
+			if ( isset( $catalog[ $ods_num ] ) ) {
+				$ods_items[] = $catalog[ $ods_num ];
+			}
+		}
+
+		$periodo = trim(
+			$meta['anio_inicio'] .
+			( '' !== $meta['anio_inicio'] && '' !== $meta['anio_fin'] ? ' – ' : '' ) .
+			$meta['anio_fin']
+		);
+
+		$content_html = wp_kses_post( apply_filters( 'the_content', (string) $post->post_content ) );
+		if ( '' === trim( wp_strip_all_tags( $content_html ) ) && has_excerpt( $post->ID ) ) {
+			$content_html = '<p>' . esc_html( get_the_excerpt( $post->ID ) ) . '</p>';
+		}
+
+		$thumb_url = get_the_post_thumbnail_url( $post->ID, 'large' );
+
+		wp_send_json_success(
+			array(
+				'id'           => $post->ID,
+				'titulo'       => get_the_title( $post->ID ),
+				'portada'      => $thumb_url ? esc_url_raw( $thumb_url ) : '',
+				'estado'       => $meta['estado'],
+				'estado_label' => 'finalizado' === $meta['estado']
+					? __( 'FINALIZADO', 'cartera-proyectos' )
+					: __( 'En ejecución', 'cartera-proyectos' ),
+				'contenido'    => $content_html,
+				'ejecutor'     => $meta['ejecutor'],
+				'co_ejecutor'  => $meta['co_ejecutor'],
+				'apoyo'        => $meta['apoyo'],
+				'auspicio'     => $meta['auspicio'],
+				'anio_inicio'  => $meta['anio_inicio'],
+				'anio_fin'     => $meta['anio_fin'],
+				'periodo'      => $periodo,
+				'lineas'       => $lineas,
+				'lugares'      => $lugares,
+				'ods'          => $ods_items,
+				'url_externa'  => $meta['url_externa'],
+			)
+		);
+	}
+}
