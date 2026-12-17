@@ -31,7 +31,10 @@ class CDP_Security {
 	 * @param array<string, string> $mimes Tipos MIME permitidos.
 	 * @return array<string, string>
 	 */
-	public function allow_svg_uploads_for_admins( array $mimes ): array {
+	public function allow_svg_uploads_for_admins( mixed $mimes ): array {
+		if ( ! is_array( $mimes ) ) {
+			$mimes = array();
+		}
 		if ( current_user_can( 'manage_options' ) ) {
 			$mimes['svg'] = 'image/svg+xml';
 		}
@@ -42,14 +45,14 @@ class CDP_Security {
 	/**
 	 * Asegura la detección correcta de extensión y tipo MIME para archivos SVG en WordPress.
 	 *
-	 * @param array<string, mixed> $data     Datos detectados del archivo.
-	 * @param string               $file     Ruta temporal del archivo.
-	 * @param string               $filename Nombre original del archivo.
-	 * @param array<string, mixed> $mimes    Tipos MIME permitidos.
-	 * @return array<string, mixed>
+	 * @param mixed $data     Datos detectados del archivo.
+	 * @param mixed $file     Ruta temporal del archivo.
+	 * @param mixed $filename Nombre original del archivo.
+	 * @param mixed $mimes    Tipos MIME permitidos.
+	 * @return mixed
 	 */
-	public function fix_svg_filetype_check( array $data, string $file, string $filename, mixed $mimes ): array {
-		if ( ! current_user_can( 'manage_options' ) ) {
+	public function fix_svg_filetype_check( mixed $data, mixed $file, mixed $filename, mixed $mimes = null ): mixed {
+		if ( ! is_array( $data ) || ! is_string( $filename ) || ! current_user_can( 'manage_options' ) ) {
 			return $data;
 		}
 
@@ -66,11 +69,11 @@ class CDP_Security {
 	 * Sanitiza archivos SVG subidos removiendo etiquetas peligrosas (<script>, foreignObject)
 	 * y atributos de eventos inline (on*) para prevenir XSS almacenado.
 	 *
-	 * @param array<string, mixed> $file Información del archivo subido.
-	 * @return array<string, mixed>
+	 * @param mixed $file Información del archivo subido.
+	 * @return mixed
 	 */
-	public function sanitize_uploaded_svg( array $file ): array {
-		if ( empty( $file['name'] ) || empty( $file['tmp_name'] ) ) {
+	public function sanitize_uploaded_svg( mixed $file ): mixed {
+		if ( ! is_array( $file ) || empty( $file['name'] ) || empty( $file['tmp_name'] ) ) {
 			return $file;
 		}
 

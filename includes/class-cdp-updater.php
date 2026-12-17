@@ -24,9 +24,9 @@ class CDP_Updater {
 	private const CACHE_KEY = 'cdp_remote_update_info';
 
 	/**
-	 * Tiempo de vida de la caché (1 hora).
+	 * Tiempo de vida de la caché (1 hora en segundos).
 	 */
-	private const CACHE_TTL = HOUR_IN_SECONDS;
+	private const CACHE_TTL = 3600;
 
 	/**
 	 * Slug del plugin.
@@ -135,15 +135,16 @@ class CDP_Updater {
 
 	/**
 	 * Hook oficial de WordPress 5.8+ para Update URI (github.com).
+	 * Usa tipos defensivos (mixed) para evitar conflictos con otros plugins en github.com.
 	 *
-	 * @param array<string, mixed>|false $update      Datos actuales de actualización.
-	 * @param array<string, mixed>       $plugin_data Cabeceras del plugin.
-	 * @param string                     $plugin_file Archivo basename del plugin.
-	 * @param array<int, string>         $locales     Locales instalados.
-	 * @return array<string, mixed>|false
+	 * @param mixed $update      Datos actuales de actualización.
+	 * @param mixed $plugin_data Cabeceras del plugin.
+	 * @param mixed $plugin_file Archivo basename del plugin.
+	 * @param mixed $locales     Locales instalados.
+	 * @return mixed
 	 */
-	public function filter_update_plugins_hostname( array|false $update, array $plugin_data, string $plugin_file, array $locales ): array|false {
-		if ( CDP_PLUGIN_BASENAME !== $plugin_file ) {
+	public function filter_update_plugins_hostname( mixed $update, mixed $plugin_data, mixed $plugin_file, mixed $locales = array() ): mixed {
+		if ( ! is_string( $plugin_file ) || CDP_PLUGIN_BASENAME !== $plugin_file ) {
 			return $update;
 		}
 
@@ -155,6 +156,14 @@ class CDP_Updater {
 		$requires_wp  = isset( $remote->requires ) ? (string) $remote->requires : '6.0';
 		$requires_php = isset( $remote->requires_php ) ? (string) $remote->requires_php : '8.1';
 		$tested_wp    = isset( $remote->tested ) ? (string) $remote->tested : '';
+
+		$is_newer      = version_compare( CDP_VERSION, (string) $remote->version, '<' );
+		$wp_compatible = version_compare( get_bloginfo( 'version' ), $requires_wp, '>=' );
+		$php_ok        = version_compare( PHP_VERSION, $requires_php, '>=' );
+
+		if ( ! $is_newer || ! $wp_compatible || ! $php_ok ) {
+			return false;
+		}
 
 		return array(
 			'id'           => $this->update_url,
@@ -225,12 +234,12 @@ class CDP_Updater {
 	 * @param object $args   Argumentos de consulta.
 	 * @return mixed
 	 */
-	public function plugin_info( mixed $result, string $action, object $args ): mixed {
+	public function plugin_info( mixed $result, mixed $action, mixed $args ): mixed {
 		if ( 'plugin_information' !== $action ) {
 			return $result;
 		}
 
-		if ( empty( $args->slug ) || $this->plugin_slug !== $args->slug ) {
+		if ( ! is_object( $args ) || empty( $args->slug ) || $this->plugin_slug !== $args->slug ) {
 			return $result;
 		}
 
@@ -273,7 +282,10 @@ class CDP_Updater {
 	 * @param array<int, string> $links Enlaces existentes.
 	 * @return array<int, string>
 	 */
-	public function add_check_update_link( array $links ): array {
+	public function add_check_update_link( mixed $links ): array {
+		if ( ! is_array( $links ) ) {
+			$links = array();
+		}
 		if ( ! current_user_can( 'update_plugins' ) ) {
 			return $links;
 		}
@@ -328,8 +340,8 @@ class CDP_Updater {
 	 * @param array<string, mixed> $options  Opciones de la operación.
 	 * @return void
 	 */
-	public function purge_cache( WP_Upgrader $upgrader, array $options ): void {
-		if ( isset( $options['action'], $options['type'] ) && 'update' === $options['action'] && 'plugin' === $options['type'] ) {
+	public function purge_cache( mixed $upgrader, mixed $options ): void {
+		if ( is_array( $options ) && isset( $options['action'], $options['type'] ) && 'update' === $options['action'] && 'plugin' === $options['type'] ) {
 			delete_transient( self::CACHE_KEY );
 		}
 	}

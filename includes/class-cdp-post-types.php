@@ -190,7 +190,10 @@ class CDP_Post_Types {
 	 * @param array<string, string> $columns Columnas actuales.
 	 * @return array<string, string>
 	 */
-	public function customize_admin_columns( array $columns ): array {
+	public function customize_admin_columns( mixed $columns ): array {
+		if ( ! is_array( $columns ) ) {
+			return array();
+		}
 		$new_columns = array();
 
 		foreach ( $columns as $key => $label ) {
@@ -217,7 +220,9 @@ class CDP_Post_Types {
 	 * @param int    $post_id ID del proyecto.
 	 * @return void
 	 */
-	public function render_admin_columns( string $column, int $post_id ): void {
+	public function render_admin_columns( mixed $column, mixed $post_id ): void {
+		$column  = (string) $column;
+		$post_id = absint( $post_id );
 		switch ( $column ) {
 			case 'cdp_portada':
 				if ( has_post_thumbnail( $post_id ) ) {
@@ -309,7 +314,10 @@ class CDP_Post_Types {
 	 * @param WP_Term $term Término actual.
 	 * @return void
 	 */
-	public function render_lugar_edit_fields( WP_Term $term ): void {
+	public function render_lugar_edit_fields( mixed $term ): void {
+		if ( ! $term instanceof WP_Term ) {
+			return;
+		}
 		wp_nonce_field( 'cdp_save_lugar_coords', 'cdp_lugar_coords_nonce' );
 		$lat = (string) get_term_meta( $term->term_id, '_cdp_lat', true );
 		$lng = (string) get_term_meta( $term->term_id, '_cdp_lng', true );
@@ -336,7 +344,11 @@ class CDP_Post_Types {
 	 * @param int $term_id ID del término.
 	 * @return void
 	 */
-	public function save_lugar_coordinates( int $term_id ): void {
+	public function save_lugar_coordinates( mixed $term_id ): void {
+		$term_id = absint( $term_id );
+		if ( $term_id <= 0 ) {
+			return;
+		}
 		if ( ! isset( $_POST['cdp_lugar_coords_nonce'] ) ) {
 			return;
 		}

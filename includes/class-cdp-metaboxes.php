@@ -135,8 +135,9 @@ class CDP_Metaboxes {
 	 * @param string $hook_suffix Sufijo de la pantalla actual.
 	 * @return void
 	 */
-	public function enqueue_admin_assets( string $hook_suffix ): void {
-		$screen = get_current_screen();
+	public function enqueue_admin_assets( mixed $hook_suffix ): void {
+		$hook_suffix = (string) $hook_suffix;
+		$screen      = get_current_screen();
 		if ( ! $screen ) {
 			return;
 		}
@@ -436,7 +437,11 @@ class CDP_Metaboxes {
 	 * @param WP_Post $post    Objeto post.
 	 * @return void
 	 */
-	public function save_meta_boxes( int $post_id, WP_Post $post ): void {
+	public function save_meta_boxes( mixed $post_id, mixed $post = null ): void {
+		$post_id = absint( $post_id );
+		if ( $post_id <= 0 || ! $post instanceof WP_Post ) {
+			return;
+		}
 		// 1. Verificar existencia y validez del nonce.
 		if ( ! isset( $_POST[ self::NONCE_NAME ] ) ) {
 			return;

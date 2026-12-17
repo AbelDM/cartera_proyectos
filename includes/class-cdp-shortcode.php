@@ -153,7 +153,10 @@ class CDP_Shortcode {
 	 * @param array<string, mixed>|string $atts Atributos del shortcode.
 	 * @return string
 	 */
-	public function render_shortcode( array|string $atts = array() ): string {
+	public function render_shortcode( mixed $atts = array() ): string {
+		if ( ! is_array( $atts ) ) {
+			$atts = array();
+		}
 		$this->enqueue_frontend_assets();
 
 		$settings = CDP_Plugin::get_settings();
