@@ -342,10 +342,31 @@
 			});
 		}
 
-		function createPointRow(nombre, lat, lng, nota) {
+		function syncPointPhotosInput(photosWrap) {
+			if (!photosWrap) {
+				return;
+			}
+			const hidden = photosWrap.querySelector('[data-cdp-point-fotos-input]');
+			const thumbs = photosWrap.querySelectorAll('.cdp-point-photo-thumb');
+			if (!hidden) {
+				return;
+			}
+			const urls = [];
+			thumbs.forEach((th) => {
+				if (th.dataset.photoUrl) {
+					urls.push(th.dataset.photoUrl);
+				}
+			});
+			hidden.value = urls.join(',');
+		}
+
+		function createPointRow(nombre, lat, lng, nota, dirigidoA) {
 			const row = document.createElement('div');
 			row.className = 'cdp-point-row';
 			row.setAttribute('data-cdp-point-item', '');
+
+			const top = document.createElement('div');
+			top.className = 'cdp-point-row__top';
 
 			const nameInput = document.createElement('input');
 			nameInput.type = 'text';
@@ -370,24 +391,64 @@
 			lngInput.className = 'cdp-input';
 			lngInput.setAttribute('data-cdp-point-lng', '');
 
-			const notaInput = document.createElement('input');
-			notaInput.type = 'text';
-			notaInput.name = 'cdp_point_nota[]';
-			notaInput.value = nota || '';
-			notaInput.placeholder = 'Nota opcional (sede, escuela...)';
-			notaInput.className = 'cdp-input';
-
 			const removeBtn = document.createElement('button');
 			removeBtn.type = 'button';
 			removeBtn.className = 'button button-link-delete';
 			removeBtn.setAttribute('data-cdp-remove-point', '');
 			removeBtn.textContent = '×';
 
-			row.appendChild(nameInput);
-			row.appendChild(latInput);
-			row.appendChild(lngInput);
-			row.appendChild(notaInput);
-			row.appendChild(removeBtn);
+			top.appendChild(nameInput);
+			top.appendChild(latInput);
+			top.appendChild(lngInput);
+			top.appendChild(removeBtn);
+
+			const mid = document.createElement('div');
+			mid.className = 'cdp-point-row__mid';
+
+			const dirigidoInput = document.createElement('input');
+			dirigidoInput.type = 'text';
+			dirigidoInput.name = 'cdp_point_dirigido[]';
+			dirigidoInput.value = dirigidoA || '';
+			dirigidoInput.placeholder = 'Dirigido a (ej. Niñas, niños, familias, docentes...)';
+			dirigidoInput.className = 'cdp-input';
+
+			const notaInput = document.createElement('input');
+			notaInput.type = 'text';
+			notaInput.name = 'cdp_point_nota[]';
+			notaInput.value = nota || '';
+			notaInput.placeholder = 'Nota opcional (sede, escuela, comunidad...)';
+			notaInput.className = 'cdp-input';
+
+			mid.appendChild(dirigidoInput);
+			mid.appendChild(notaInput);
+
+			const photosWrap = document.createElement('div');
+			photosWrap.className = 'cdp-point-row__photos';
+			photosWrap.setAttribute('data-cdp-point-photos-wrap', '');
+
+			const hiddenFotos = document.createElement('input');
+			hiddenFotos.type = 'hidden';
+			hiddenFotos.name = 'cdp_point_fotos[]';
+			hiddenFotos.value = '';
+			hiddenFotos.setAttribute('data-cdp-point-fotos-input', '');
+
+			const addPhotosBtn = document.createElement('button');
+			addPhotosBtn.type = 'button';
+			addPhotosBtn.className = 'button button-small';
+			addPhotosBtn.setAttribute('data-cdp-point-add-photos', '');
+			addPhotosBtn.textContent = '+ Foto(s) del lugar (opcional)';
+
+			const previewList = document.createElement('div');
+			previewList.className = 'cdp-point-photos-preview';
+			previewList.setAttribute('data-cdp-point-photos-list', '');
+
+			photosWrap.appendChild(hiddenFotos);
+			photosWrap.appendChild(addPhotosBtn);
+			photosWrap.appendChild(previewList);
+
+			row.appendChild(top);
+			row.appendChild(mid);
+			row.appendChild(photosWrap);
 			pointsList.appendChild(row);
 
 			updatePointsCounter();
@@ -397,7 +458,7 @@
 
 		if (addBtn) {
 			addBtn.addEventListener('click', () => {
-				const input = createPointRow('', '', '', '');
+				const input = createPointRow('', '', '', '', '');
 				input.focus();
 			});
 		}
@@ -409,8 +470,8 @@
 				const lat = chip.dataset.lat || '';
 				const lng = chip.dataset.lng || '';
 				const nota = chip.dataset.nota || '';
+				const dirigido = chip.dataset.dirigido || '';
 
-				// Evitar duplicar exactamente el mismo punto en este proyecto.
 				let exists = false;
 				pointsList.querySelectorAll('[data-cdp-point-item]').forEach((row) => {
 					const rLat = ((row.querySelector('[data-cdp-point-lat]') || {}).value || '').trim();
@@ -421,7 +482,7 @@
 				});
 
 				if (!exists) {
-					createPointRow(nombre, lat, lng, nota);
+					createPointRow(nombre, lat, lng, nota, dirigido);
 					chip.classList.add('is-added');
 					window.setTimeout(() => chip.classList.remove('is-added'), 900);
 				}
@@ -429,6 +490,61 @@
 		});
 
 		pointsList.addEventListener('click', (event) => {
+			const addPhotosBtn = event.target.closest('[data-cdp-point-add-photos]');
+			if (addPhotosBtn) {
+				event.preventDefault();
+				if (typeof window.wp === 'undefined' || !window.wp.media) {
+					return;
+				}
+				const photosWrap = addPhotosBtn.closest('[data-cdp-point-photos-wrap]');
+				const previewList = photosWrap ? photosWrap.querySelector('[data-cdp-point-photos-list]') : null;
+				if (!photosWrap || !previewList) {
+					return;
+				}
+				const frame = window.wp.media({
+					title: 'Seleccionar foto(s) del lugar de intervención',
+					button: { text: 'Agregar foto(s)' },
+					library: { type: 'image' },
+					multiple: true,
+				});
+				frame.on('select', () => {
+					frame.state().get('selection').each((attachment) => {
+						const data = attachment.toJSON();
+						if (!data || !data.url) {
+							return;
+						}
+						const thumb = document.createElement('span');
+						thumb.className = 'cdp-point-photo-thumb';
+						thumb.dataset.photoUrl = data.url;
+						const img = document.createElement('img');
+						img.src = data.url;
+						img.alt = '';
+						const del = document.createElement('button');
+						del.type = 'button';
+						del.className = 'cdp-point-photo-del';
+						del.setAttribute('data-cdp-point-del-photo', '');
+						del.textContent = '×';
+						thumb.appendChild(img);
+						thumb.appendChild(del);
+						previewList.appendChild(thumb);
+					});
+					syncPointPhotosInput(photosWrap);
+				});
+				frame.open();
+				return;
+			}
+
+			const delPhotoBtn = event.target.closest('[data-cdp-point-del-photo]');
+			if (delPhotoBtn) {
+				const photosWrap = delPhotoBtn.closest('[data-cdp-point-photos-wrap]');
+				const thumb = delPhotoBtn.closest('.cdp-point-photo-thumb');
+				if (thumb) {
+					thumb.remove();
+					syncPointPhotosInput(photosWrap);
+				}
+				return;
+			}
+
 			const btn = event.target.closest('[data-cdp-remove-point]');
 			if (!btn) {
 				return;

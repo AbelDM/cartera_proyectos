@@ -176,7 +176,7 @@ class CDP_Security {
 	 * Sanitiza una lista de puntos de intervención manuales en el mapa.
 	 *
 	 * @param mixed $points Lista de puntos recibida.
-	 * @return array<int, array{nombre: string, lat: float, lng: float, nota: string}>
+	 * @return array<int, array{nombre: string, lat: float, lng: float, nota: string, dirigido_a: string, fotos: array<int, string>}>
 	 */
 	public static function sanitize_map_points( mixed $points ): array {
 		if ( ! is_array( $points ) ) {
@@ -189,10 +189,17 @@ class CDP_Security {
 				continue;
 			}
 
-			$nombre  = sanitize_text_field( (string) ( $point['nombre'] ?? '' ) );
-			$lat_raw = trim( (string) ( $point['lat'] ?? '' ) );
-			$lng_raw = trim( (string) ( $point['lng'] ?? '' ) );
-			$nota    = sanitize_text_field( (string) ( $point['nota'] ?? '' ) );
+			$nombre     = sanitize_text_field( (string) ( $point['nombre'] ?? '' ) );
+			$lat_raw    = trim( (string) ( $point['lat'] ?? '' ) );
+			$lng_raw    = trim( (string) ( $point['lng'] ?? '' ) );
+			$nota       = sanitize_text_field( (string) ( $point['nota'] ?? '' ) );
+			$dirigido_a = sanitize_text_field( (string) ( $point['dirigido_a'] ?? '' ) );
+
+			$raw_fotos = $point['fotos'] ?? array();
+			if ( is_string( $raw_fotos ) ) {
+				$raw_fotos = '' !== trim( $raw_fotos ) ? explode( ',', $raw_fotos ) : array();
+			}
+			$fotos = self::sanitize_image_urls( $raw_fotos );
 
 			if ( '' === $lat_raw || '' === $lng_raw || ! is_numeric( $lat_raw ) || ! is_numeric( $lng_raw ) ) {
 				continue;
@@ -206,10 +213,12 @@ class CDP_Security {
 			}
 
 			$clean[] = array(
-				'nombre' => '' !== $nombre ? $nombre : __( 'Punto de intervención', 'cartera-proyectos' ),
-				'lat'    => round( $lat, 6 ),
-				'lng'    => round( $lng, 6 ),
-				'nota'   => $nota,
+				'nombre'     => '' !== $nombre ? $nombre : __( 'Punto de intervención', 'cartera-proyectos' ),
+				'lat'        => round( $lat, 6 ),
+				'lng'        => round( $lng, 6 ),
+				'nota'       => $nota,
+				'dirigido_a' => $dirigido_a,
+				'fotos'      => $fotos,
 			);
 		}
 

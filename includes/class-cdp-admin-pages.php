@@ -181,6 +181,39 @@ class CDP_Admin_Pages {
 			$modal_btn_icono = 'external-link';
 		}
 
+		// Ajustes dedicados del Popup de Proyectos.
+		$popup_portada_proporcion = isset( $input['popup_portada_proporcion'] ) ? sanitize_text_field( (string) $input['popup_portada_proporcion'] ) : '16/10';
+		if ( ! in_array( $popup_portada_proporcion, array( '16/10', '16/9', '4/3', '1/1', '3/4', 'custom', 'auto' ), true ) ) {
+			$popup_portada_proporcion = '16/10';
+		}
+
+		$popup_portada_altura = isset( $input['popup_portada_altura'] ) ? absint( $input['popup_portada_altura'] ) : 280;
+		$popup_portada_altura = min( max( $popup_portada_altura, 120 ), 640 );
+
+		$popup_portada_ajuste = isset( $input['popup_portada_ajuste'] ) ? sanitize_key( (string) $input['popup_portada_ajuste'] ) : 'cover';
+		if ( ! in_array( $popup_portada_ajuste, array( 'cover', 'contain' ), true ) ) {
+			$popup_portada_ajuste = 'cover';
+		}
+
+		$popup_titulo_tamano = isset( $input['popup_titulo_tamano'] ) ? absint( $input['popup_titulo_tamano'] ) : 22;
+		$popup_titulo_tamano = min( max( $popup_titulo_tamano, 14 ), 42 );
+
+		$popup_titulo_peso = isset( $input['popup_titulo_peso'] ) ? sanitize_text_field( (string) $input['popup_titulo_peso'] ) : '700';
+		if ( ! in_array( $popup_titulo_peso, array( '400', '500', '600', '700', '800', '900' ), true ) ) {
+			$popup_titulo_peso = '700';
+		}
+
+		$popup_subtitulo_tamano = isset( $input['popup_subtitulo_tamano'] ) ? absint( $input['popup_subtitulo_tamano'] ) : 15;
+		$popup_subtitulo_tamano = min( max( $popup_subtitulo_tamano, 11 ), 28 );
+
+		$popup_subtitulo_peso = isset( $input['popup_subtitulo_peso'] ) ? sanitize_text_field( (string) $input['popup_subtitulo_peso'] ) : '400';
+		if ( ! in_array( $popup_subtitulo_peso, array( '400', '500', '600', '700', '800' ), true ) ) {
+			$popup_subtitulo_peso = '400';
+		}
+
+		$popup_texto_tamano = isset( $input['popup_texto_tamano'] ) ? absint( $input['popup_texto_tamano'] ) : 15;
+		$popup_texto_tamano = min( max( $popup_texto_tamano, 12 ), 24 );
+
 		return array(
 			'color_primario'                => CDP_Security::sanitize_hex_color_safe( (string) ( $input['color_primario'] ?? '' ), '#0F4C5C' ),
 			'color_acento'                  => CDP_Security::sanitize_hex_color_safe( (string) ( $input['color_acento'] ?? '' ), '#E36414' ),
@@ -212,6 +245,17 @@ class CDP_Admin_Pages {
 			'card_btn_color'                => CDP_Security::sanitize_hex_color_safe( (string) ( $input['card_btn_color'] ?? '' ), '#FFFFFF' ),
 			'card_btn_icono'                => $card_btn_icono,
 			'card_btn_icono_color'          => CDP_Security::sanitize_hex_color_safe( (string) ( $input['card_btn_icono_color'] ?? '' ), '#FFFFFF' ),
+			'popup_portada_proporcion'      => $popup_portada_proporcion,
+			'popup_portada_altura'          => $popup_portada_altura,
+			'popup_portada_ajuste'          => $popup_portada_ajuste,
+			'popup_titulo_tamano'           => $popup_titulo_tamano,
+			'popup_titulo_peso'             => $popup_titulo_peso,
+			'popup_titulo_color'            => CDP_Security::sanitize_hex_color_safe( (string) ( $input['popup_titulo_color'] ?? '' ), '#0F172A' ),
+			'popup_subtitulo_tamano'        => $popup_subtitulo_tamano,
+			'popup_subtitulo_peso'          => $popup_subtitulo_peso,
+			'popup_subtitulo_color'         => CDP_Security::sanitize_hex_color_safe( (string) ( $input['popup_subtitulo_color'] ?? '' ), '#0F4C5C' ),
+			'popup_texto_tamano'            => $popup_texto_tamano,
+			'popup_texto_color'             => CDP_Security::sanitize_hex_color_safe( (string) ( $input['popup_texto_color'] ?? '' ), '#334155' ),
 			'modal_btn_texto'               => $modal_btn_texto,
 			'modal_btn_tamano'              => $modal_btn_tamano,
 			'modal_btn_peso'                => $modal_btn_peso,
@@ -268,7 +312,11 @@ class CDP_Admin_Pages {
 					</button>
 					<button type="button" class="cdp-stab-btn" role="tab" aria-selected="false" data-cdp-stab="botones">
 						<span class="dashicons dashicons-button" aria-hidden="true"></span>
-						<?php esc_html_e( 'Títulos y Botones', 'cartera-proyectos' ); ?>
+						<?php esc_html_e( 'Tarjetas y Botón', 'cartera-proyectos' ); ?>
+					</button>
+					<button type="button" class="cdp-stab-btn" role="tab" aria-selected="false" data-cdp-stab="popup">
+						<span class="dashicons dashicons-external" aria-hidden="true"></span>
+						<?php esc_html_e( 'Popup de Proyectos', 'cartera-proyectos' ); ?>
 					</button>
 					<button type="button" class="cdp-stab-btn" role="tab" aria-selected="false" data-cdp-stab="ods">
 						<span class="dashicons dashicons-admin-site-alt3" aria-hidden="true"></span>
@@ -390,11 +438,6 @@ class CDP_Admin_Pages {
 									<input type="color" id="cdp_portada_fondo" name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[portada_fondo]" value="<?php echo esc_attr( (string) $settings['portada_fondo'] ); ?>" />
 									<code><?php echo esc_html( (string) $settings['portada_fondo'] ); ?></code>
 								</div>
-							</div>
-
-							<div class="cdp-setting-item">
-								<label for="cdp_logo_altura_popup"><?php esc_html_e( 'Altura Logos en Popup (px)', 'cartera-proyectos' ); ?></label>
-								<input type="number" id="cdp_logo_altura_popup" name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[logo_altura_popup]" min="20" max="120" value="<?php echo esc_attr( (string) $settings['logo_altura_popup'] ); ?>" class="cdp-input" />
 							</div>
 						</div>
 					</div>
@@ -525,6 +568,112 @@ class CDP_Admin_Pages {
 						<div class="cdp-setting-item cdp-setting-item--full">
 							<label><?php esc_html_e( 'Ícono de Tarjeta (Lucide Open Source)', 'cartera-proyectos' ); ?></label>
 							<?php $this->render_visual_icon_picker( CDP_OPTION_SETTINGS . '[card_btn_icono]', (string) $settings['card_btn_icono'], $lucide_icons ); ?>
+						</div>
+					</div>
+				</div>
+
+				<!-- PESTAÑA 3: POPUP DE PROYECTOS (CONFIGURACIÓN EXCLUSIVA) -->
+				<div class="cdp-stab-panel" role="tabpanel" data-cdp-spanel="popup">
+					<div class="cdp-compact-section">
+						<h3><?php esc_html_e( 'Portada y Elementos del Popup', 'cartera-proyectos' ); ?></h3>
+						<div class="cdp-settings-grid cdp-settings-grid--4">
+							<div class="cdp-setting-item">
+								<label for="cdp_popup_portada_proporcion"><?php esc_html_e( 'Tamaño / Proporción Portada', 'cartera-proyectos' ); ?></label>
+								<select id="cdp_popup_portada_proporcion" name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[popup_portada_proporcion]" class="cdp-input">
+									<option value="16/10" <?php selected( $settings['popup_portada_proporcion'], '16/10' ); ?>>Estándar 16:10</option>
+									<option value="16/9" <?php selected( $settings['popup_portada_proporcion'], '16/9' ); ?>>Panorámica 16:9</option>
+									<option value="4/3" <?php selected( $settings['popup_portada_proporcion'], '4/3' ); ?>>Clásica 4:3</option>
+									<option value="1/1" <?php selected( $settings['popup_portada_proporcion'], '1/1' ); ?>>Cuadrada 1:1</option>
+									<option value="3/4" <?php selected( $settings['popup_portada_proporcion'], '3/4' ); ?>>Vertical 3:4</option>
+									<option value="custom" <?php selected( $settings['popup_portada_proporcion'], 'custom' ); ?>>Altura fija (px)</option>
+									<option value="auto" <?php selected( $settings['popup_portada_proporcion'], 'auto' ); ?>>Automático</option>
+								</select>
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_popup_portada_altura"><?php esc_html_e( 'Altura fija Portada (px)', 'cartera-proyectos' ); ?></label>
+								<input type="number" id="cdp_popup_portada_altura" name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[popup_portada_altura]" min="120" max="640" value="<?php echo esc_attr( (string) $settings['popup_portada_altura'] ); ?>" class="cdp-input" />
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_popup_portada_ajuste"><?php esc_html_e( 'Ajuste de Portada', 'cartera-proyectos' ); ?></label>
+								<select id="cdp_popup_portada_ajuste" name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[popup_portada_ajuste]" class="cdp-input">
+									<option value="cover" <?php selected( $settings['popup_portada_ajuste'], 'cover' ); ?>>Cubrir (cover)</option>
+									<option value="contain" <?php selected( $settings['popup_portada_ajuste'], 'contain' ); ?>>Completa (contain)</option>
+								</select>
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_logo_altura_popup"><?php esc_html_e( 'Altura Logos Aliados (px)', 'cartera-proyectos' ); ?></label>
+								<input type="number" id="cdp_logo_altura_popup" name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[logo_altura_popup]" min="20" max="120" value="<?php echo esc_attr( (string) $settings['logo_altura_popup'] ); ?>" class="cdp-input" />
+							</div>
+						</div>
+					</div>
+
+					<div class="cdp-compact-section">
+						<h3><?php esc_html_e( 'Tipografía del Popup (Título, Subtítulos y Texto)', 'cartera-proyectos' ); ?></h3>
+						<div class="cdp-settings-grid cdp-settings-grid--4">
+							<div class="cdp-setting-item">
+								<label for="cdp_popup_titulo_tamano"><?php esc_html_e( 'Tamaño Título (px)', 'cartera-proyectos' ); ?></label>
+								<input type="number" id="cdp_popup_titulo_tamano" name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[popup_titulo_tamano]" min="14" max="42" value="<?php echo esc_attr( (string) $settings['popup_titulo_tamano'] ); ?>" class="cdp-input" />
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_popup_titulo_peso"><?php esc_html_e( 'Grosor Título', 'cartera-proyectos' ); ?></label>
+								<select id="cdp_popup_titulo_peso" name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[popup_titulo_peso]" class="cdp-input">
+									<option value="400" <?php selected( $settings['popup_titulo_peso'], '400' ); ?>>400 (Normal)</option>
+									<option value="500" <?php selected( $settings['popup_titulo_peso'], '500' ); ?>>500 (Medium)</option>
+									<option value="600" <?php selected( $settings['popup_titulo_peso'], '600' ); ?>>600 (SemiBold)</option>
+									<option value="700" <?php selected( $settings['popup_titulo_peso'], '700' ); ?>>700 (Bold)</option>
+									<option value="800" <?php selected( $settings['popup_titulo_peso'], '800' ); ?>>800 (ExtraBold)</option>
+									<option value="900" <?php selected( $settings['popup_titulo_peso'], '900' ); ?>>900 (Black)</option>
+								</select>
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_popup_titulo_color"><?php esc_html_e( 'Color Título', 'cartera-proyectos' ); ?></label>
+								<div class="cdp-color-row">
+									<input type="color" id="cdp_popup_titulo_color" name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[popup_titulo_color]" value="<?php echo esc_attr( (string) $settings['popup_titulo_color'] ); ?>" />
+									<code><?php echo esc_html( (string) $settings['popup_titulo_color'] ); ?></code>
+								</div>
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_popup_subtitulo_tamano"><?php esc_html_e( 'Tamaño Subtítulos (px)', 'cartera-proyectos' ); ?></label>
+								<input type="number" id="cdp_popup_subtitulo_tamano" name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[popup_subtitulo_tamano]" min="11" max="28" value="<?php echo esc_attr( (string) $settings['popup_subtitulo_tamano'] ); ?>" class="cdp-input" />
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_popup_subtitulo_peso"><?php esc_html_e( 'Grosor Subtítulos (ODS, etc.)', 'cartera-proyectos' ); ?></label>
+								<select id="cdp_popup_subtitulo_peso" name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[popup_subtitulo_peso]" class="cdp-input">
+									<option value="400" <?php selected( $settings['popup_subtitulo_peso'], '400' ); ?>>400 (Normal · defecto)</option>
+									<option value="500" <?php selected( $settings['popup_subtitulo_peso'], '500' ); ?>>500 (Medium)</option>
+									<option value="600" <?php selected( $settings['popup_subtitulo_peso'], '600' ); ?>>600 (SemiBold)</option>
+									<option value="700" <?php selected( $settings['popup_subtitulo_peso'], '700' ); ?>>700 (Bold)</option>
+									<option value="800" <?php selected( $settings['popup_subtitulo_peso'], '800' ); ?>>800 (ExtraBold)</option>
+								</select>
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_popup_subtitulo_color"><?php esc_html_e( 'Color Subtítulos', 'cartera-proyectos' ); ?></label>
+								<div class="cdp-color-row">
+									<input type="color" id="cdp_popup_subtitulo_color" name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[popup_subtitulo_color]" value="<?php echo esc_attr( (string) $settings['popup_subtitulo_color'] ); ?>" />
+									<code><?php echo esc_html( (string) $settings['popup_subtitulo_color'] ); ?></code>
+								</div>
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_popup_texto_tamano"><?php esc_html_e( 'Tamaño Descripción (px)', 'cartera-proyectos' ); ?></label>
+								<input type="number" id="cdp_popup_texto_tamano" name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[popup_texto_tamano]" min="12" max="24" value="<?php echo esc_attr( (string) $settings['popup_texto_tamano'] ); ?>" class="cdp-input" />
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_popup_texto_color"><?php esc_html_e( 'Color Descripción', 'cartera-proyectos' ); ?></label>
+								<div class="cdp-color-row">
+									<input type="color" id="cdp_popup_texto_color" name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[popup_texto_color]" value="<?php echo esc_attr( (string) $settings['popup_texto_color'] ); ?>" />
+									<code><?php echo esc_html( (string) $settings['popup_texto_color'] ); ?></code>
+								</div>
+							</div>
 						</div>
 					</div>
 

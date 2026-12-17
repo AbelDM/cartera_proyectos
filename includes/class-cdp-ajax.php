@@ -275,10 +275,12 @@ class CDP_Ajax {
 				if ( ! empty( $manual_points ) ) {
 					foreach ( $manual_points as $point ) {
 						$puntos[] = array(
-							'nombre' => (string) $point['nombre'],
-							'lat'    => (float) $point['lat'],
-							'lng'    => (float) $point['lng'],
-							'nota'   => (string) ( $point['nota'] ?? '' ),
+							'nombre'     => (string) $point['nombre'],
+							'lat'        => (float) $point['lat'],
+							'lng'        => (float) $point['lng'],
+							'nota'       => (string) ( $point['nota'] ?? '' ),
+							'dirigido_a' => (string) ( $point['dirigido_a'] ?? '' ),
+							'fotos'      => is_array( $point['fotos'] ?? null ) ? $point['fotos'] : array(),
 						);
 					}
 				} elseif ( ! is_wp_error( $lugares_terms ) && ! empty( $lugares_terms ) ) {
@@ -288,10 +290,12 @@ class CDP_Ajax {
 							continue;
 						}
 						$puntos[] = array(
-							'nombre' => $term->name,
-							'lat'    => $coords['lat'],
-							'lng'    => $coords['lng'],
-							'nota'   => '',
+							'nombre'     => $term->name,
+							'lat'        => $coords['lat'],
+							'lng'        => $coords['lng'],
+							'nota'       => '',
+							'dirigido_a' => '',
+							'fotos'      => array(),
 						);
 					}
 				}

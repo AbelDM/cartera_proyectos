@@ -3,7 +3,7 @@
  * Plugin Name:       Cartera de Proyectos
  * Plugin URI:        https://github.com/AbelDM/cartera_proyectos
  * Description:       Gestiona y exhibe un portafolio profesional de proyectos sociales, ambientales e institucionales con filtros AJAX, trazabilidad de aliados y alineamiento visual a los 17 ODS de la ONU.
- * Version:           1.8.0
+ * Version:           1.9.0
  * Requires at least: 6.0
  * Requires PHP:      8.1
  * Author:            Abel Daza
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Constantes globales del plugin.
  */
-define( 'CDP_VERSION', '1.8.0' );
+define( 'CDP_VERSION', '1.9.0' );
 define( 'CDP_PLUGIN_FILE', __FILE__ );
 define( 'CDP_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CDP_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -235,7 +235,18 @@ final class CDP_Plugin {
 			'card_btn_color'                => '#FFFFFF',
 			'card_btn_icono'                => 'eye',
 			'card_btn_icono_color'          => '#FFFFFF',
-			// Configuración del botón del popup/modal.
+			// Configuración del botón del popup/modal y estilos dedicados del popup.
+			'popup_portada_proporcion'      => '16/10',
+			'popup_portada_altura'          => 280,
+			'popup_portada_ajuste'          => 'cover',
+			'popup_titulo_tamano'           => 22,
+			'popup_titulo_peso'             => '700',
+			'popup_titulo_color'            => '#0F172A',
+			'popup_subtitulo_tamano'        => 15,
+			'popup_subtitulo_peso'          => '400',
+			'popup_subtitulo_color'         => '#0F4C5C',
+			'popup_texto_tamano'            => 15,
+			'popup_texto_color'             => '#334155',
 			'modal_btn_texto'               => __( 'Ir al sitio / informe del proyecto', 'cartera-proyectos' ),
 			'modal_btn_tamano'              => 'md',
 			'modal_btn_peso'                => '400',

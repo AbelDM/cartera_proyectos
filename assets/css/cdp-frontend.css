@@ -34,6 +34,17 @@
 	--cdp-modal-btn-color: #ffffff;
 	--cdp-modal-btn-icon-color: #ffffff;
 	--cdp-modal-btn-weight: 400;
+	--cdp-popup-cover-aspect: 16 / 10;
+	--cdp-popup-cover-height: auto;
+	--cdp-popup-cover-fit: cover;
+	--cdp-popup-title-size: 22px;
+	--cdp-popup-title-weight: 700;
+	--cdp-popup-title-color: #0f172a;
+	--cdp-popup-subtitle-size: 15px;
+	--cdp-popup-subtitle-weight: 400;
+	--cdp-popup-subtitle-color: #0f4c5c;
+	--cdp-popup-text-size: 15px;
+	--cdp-popup-text-color: #334155;
 }
 
 .cdp-catalog {
@@ -345,6 +356,34 @@
 	transform: translateY(-4px);
 	box-shadow: var(--cdp-shadow-hover);
 	border-color: rgba(15, 76, 92, 0.22);
+}
+
+/* Diferenciación visual clara para tarjetas de proyectos finalizados */
+.cdp-card--finalizado {
+	background: #f1f5f9;
+	border-color: #cbd5e1;
+	border-top: 3px solid var(--cdp-accent);
+}
+
+.cdp-card--finalizado .cdp-card__img {
+	filter: saturate(0.85);
+}
+
+.cdp-meta-status {
+	font-size: 0.74rem;
+	padding: 0.14rem 0.52rem;
+	border-radius: 999px;
+	font-weight: 500;
+}
+
+.cdp-meta-status--activo {
+	background: #dcfce7;
+	color: #166534;
+}
+
+.cdp-meta-status--finalizado {
+	background: rgba(227, 100, 20, 0.14);
+	color: #c2410c;
 }
 
 /* Tarjeta horizontal automática cuando la imagen es vertical (alta) */
@@ -845,50 +884,85 @@
 
 .cdp-map-points-list {
 	list-style: none;
-	margin: 0.15rem 0 0;
-	padding: 0.5rem 0 0;
+	margin: 0.1rem 0 0;
+	padding: 0.4rem 0 0;
 	border-top: 1px dashed var(--cdp-border);
 	display: flex;
-	flex-direction: column;
+	flex-wrap: wrap;
 	gap: 0.3rem;
 }
 
 .cdp-map-point-jump {
-	width: 100%;
 	appearance: none;
 	border: 1px solid var(--cdp-border);
 	background: #ffffff;
 	color: var(--cdp-text);
-	font-size: 0.78rem;
+	font-size: 0.73rem;
 	font-weight: 400;
-	padding: 0.34rem 0.55rem;
-	border-radius: 7px;
+	padding: 0.2rem 0.5rem 0.2rem 0.25rem;
+	border-radius: 999px;
 	cursor: pointer;
-	display: flex;
+	display: inline-flex;
 	align-items: center;
-	gap: 0.45rem;
+	gap: 0.32rem;
 	text-align: left;
 	transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
 }
 
 .cdp-map-point-jump:hover {
 	border-color: var(--cdp-primary);
-	background: rgba(15, 76, 92, 0.06);
+	background: rgba(15, 76, 92, 0.08);
 	color: var(--cdp-primary);
 }
 
 .cdp-map-point-num {
 	flex-shrink: 0;
-	width: 20px;
-	height: 20px;
+	width: 17px;
+	height: 17px;
 	border-radius: 50%;
 	background: var(--cdp-primary);
 	color: #ffffff;
-	font-size: 0.7rem;
-	font-weight: 700;
+	font-size: 0.65rem;
+	font-weight: 600;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
+}
+
+.cdp-leaflet-popup__target {
+	font-size: 0.78rem !important;
+	color: #0f172a !important;
+}
+
+.cdp-leaflet-popup__target span {
+	font-weight: 600;
+	color: var(--cdp-primary);
+}
+
+.cdp-leaflet-popup__photos {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin: 2px 0 4px;
+}
+
+.cdp-leaflet-popup__photo-btn {
+	appearance: none;
+	border: 1px solid var(--cdp-border);
+	padding: 0;
+	width: 48px;
+	height: 38px;
+	border-radius: 5px;
+	overflow: hidden;
+	cursor: pointer;
+	background: #f1f5f9;
+}
+
+.cdp-leaflet-popup__photo-btn img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
 }
 
 .cdp-map-project-item:hover {
@@ -1146,8 +1220,8 @@
 .cdp-modal__hero {
 	position: relative;
 	width: 100%;
-	aspect-ratio: var(--cdp-cover-aspect);
-	height: var(--cdp-cover-height);
+	aspect-ratio: var(--cdp-popup-cover-aspect);
+	height: var(--cdp-popup-cover-height);
 	background: var(--cdp-cover-bg);
 	overflow: hidden;
 	display: block;
@@ -1156,7 +1230,7 @@
 .cdp-modal__hero img {
 	width: 100%;
 	height: 100%;
-	object-fit: var(--cdp-cover-fit);
+	object-fit: var(--cdp-popup-cover-fit);
 	display: block;
 }
 
@@ -1202,10 +1276,10 @@
 
 .cdp-modal__title {
 	margin: 0 0 0.75rem;
-	font-size: clamp(1.22rem, 2.1vw, 1.52rem);
-	font-weight: var(--cdp-title-weight);
+	font-size: var(--cdp-popup-title-size);
+	font-weight: var(--cdp-popup-title-weight);
 	line-height: 1.25;
-	color: var(--cdp-text);
+	color: var(--cdp-popup-title-color);
 }
 
 /* Bloque institucional compacto y estilizado dentro del Popup */
@@ -1307,15 +1381,15 @@
 
 .cdp-modal__section-title {
 	margin: 0 0 0.5rem;
-	font-size: 0.9rem;
-	font-weight: 700;
-	color: var(--cdp-primary);
+	font-size: var(--cdp-popup-subtitle-size);
+	font-weight: var(--cdp-popup-subtitle-weight);
+	color: var(--cdp-popup-subtitle-color);
 }
 
 .cdp-modal__description {
-	font-size: 0.92rem;
+	font-size: var(--cdp-popup-text-size);
 	line-height: 1.6;
-	color: #334155;
+	color: var(--cdp-popup-text-color);
 	margin-bottom: 1rem;
 }
 
@@ -1506,8 +1580,8 @@
 
 .cdp-ods-popover__badge {
 	font-size: 0.82rem;
-	font-weight: 800;
-	letter-spacing: 0.06em;
+	font-weight: 400;
+	letter-spacing: 0.05em;
 	text-transform: uppercase;
 }
 
@@ -1528,16 +1602,50 @@
 	padding: 1rem 1.15rem 1.2rem;
 }
 
-.cdp-ods-popover__body h4 {
-	margin: 0 0 0.45rem;
-	font-size: 1.05rem;
+.cdp-ods-popover__top {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	margin-bottom: 0.65rem;
+}
+
+.cdp-ods-popover__icon {
+	flex-shrink: 0;
+	width: 54px;
+	height: 54px;
+	border-radius: 10px;
+	overflow: hidden;
+	box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+}
+
+.cdp-ods-popover__icon img {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+	display: block;
+}
+
+.cdp-ods-popover__icon--fallback {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: #ffffff;
+	font-size: 1.35rem;
 	font-weight: 700;
+}
+
+.cdp-ods-popover__body h4 {
+	margin: 0;
+	font-size: 1.05rem;
+	font-weight: 400;
+	line-height: 1.3;
 	color: var(--cdp-text);
 }
 
 .cdp-ods-popover__body p {
 	margin: 0;
 	font-size: 0.9rem;
+	font-weight: 400;
 	line-height: 1.55;
 	color: var(--cdp-muted);
 }

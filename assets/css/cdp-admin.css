@@ -296,14 +296,73 @@
 }
 
 .cdp-point-row {
-	display: grid;
-	grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.75fr) minmax(0, 0.75fr) minmax(0, 1.2fr) auto;
+	display: flex;
+	flex-direction: column;
 	gap: 8px;
-	align-items: center;
-	padding: 8px;
+	padding: 10px;
 	background: #f8fafc;
 	border: 1px solid #e2e8f0;
-	border-radius: 8px;
+	border-radius: 9px;
+}
+
+.cdp-point-row__top {
+	display: grid;
+	grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.75fr) minmax(0, 0.75fr) auto;
+	gap: 8px;
+	align-items: center;
+}
+
+.cdp-point-row__mid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 8px;
+}
+
+.cdp-point-row__photos {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.cdp-point-photos-preview {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.cdp-point-photo-thumb {
+	position: relative;
+	width: 52px;
+	height: 40px;
+	border-radius: 5px;
+	border: 1px solid #cbd5e1;
+	background: #ffffff;
+	display: inline-block;
+}
+
+.cdp-point-photo-thumb img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	border-radius: 4px;
+	display: block;
+}
+
+.cdp-point-photo-del {
+	position: absolute;
+	top: -6px;
+	right: -6px;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	border: none;
+	background: #dc2626;
+	color: #ffffff;
+	font-size: 11px;
+	line-height: 1;
+	cursor: pointer;
+	padding: 0;
 }
 
 /* Importador desde página y galería de fotos de referencia */
@@ -358,7 +417,8 @@
 }
 
 @media (max-width: 782px) {
-	.cdp-point-row {
+	.cdp-point-row__top,
+	.cdp-point-row__mid {
 		grid-template-columns: 1fr;
 	}
 }

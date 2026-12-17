@@ -333,12 +333,41 @@
 						iconAnchor: [17, 17],
 					});
 
+					let pointPhotosHtml = '';
+					if (Array.isArray(pt.fotos) && pt.fotos.length > 0) {
+						pointPhotosHtml =
+							'<div class="cdp-leaflet-popup__photos">' +
+							pt.fotos
+								.map(
+									(fUrl, fIdx) =>
+										'<button type="button" class="cdp-leaflet-popup__photo-btn" data-cdp-point-photo="' +
+										escapeHtml(fUrl) +
+										'" data-cdp-point-photo-idx="' +
+										escapeHtml(fIdx) +
+										'" data-cdp-point-photos-json="' +
+										escapeHtml(JSON.stringify(pt.fotos)) +
+										'" data-cdp-point-title="' +
+										escapeHtml(pt.nombre) +
+										'"><img src="' +
+										escapeHtml(fUrl) +
+										'" alt="' +
+										escapeHtml(pt.nombre) +
+										'" loading="lazy" /></button>'
+								)
+								.join('') +
+							'</div>';
+					}
+
 					const popupHtml =
 						'<div class="cdp-leaflet-popup">' +
 						'<strong>' +
 						escapeHtml(pt.nombre) +
 						'</strong>' +
+						(pt.dirigido_a
+							? '<p class="cdp-leaflet-popup__target"><span>Dirigido a:</span> ' + escapeHtml(pt.dirigido_a) + '</p>'
+							: '') +
 						(pt.nota ? '<p>' + escapeHtml(pt.nota) + '</p>' : '') +
+						pointPhotosHtml +
 						actionBtnHtml +
 						'</div>';
 
@@ -1219,6 +1248,18 @@
 		pop.className = 'cdp-ods-popover';
 		pop.setAttribute('role', 'dialog');
 		pop.setAttribute('aria-modal', 'true');
+		const odsIconHtml = ods.icon
+			? '<div class="cdp-ods-popover__icon"><img src="' +
+			  escapeHtml(ods.icon) +
+			  '" alt="ODS ' +
+			  escapeHtml(ods.numero) +
+			  '" /></div>'
+			: '<div class="cdp-ods-popover__icon cdp-ods-popover__icon--fallback" style="background-color:' +
+			  escapeHtml(ods.color) +
+			  ';">' +
+			  escapeHtml(ods.numero) +
+			  '</div>';
+
 		pop.innerHTML =
 			'<div class="cdp-ods-popover__backdrop"></div>' +
 			'<div class="cdp-ods-popover__card">' +
@@ -1231,9 +1272,12 @@
 			'<button type="button" class="cdp-ods-popover__close" aria-label="Cerrar">&times;</button>' +
 			'</div>' +
 			'<div class="cdp-ods-popover__body">' +
+			'<div class="cdp-ods-popover__top">' +
+			odsIconHtml +
 			'<h4>' +
 			escapeHtml(ods.nombre) +
 			'</h4>' +
+			'</div>' +
 			'<p>' +
 			escapeHtml(ods.descripcion || '') +
 			'</p>' +
@@ -1269,6 +1313,22 @@
 				event.preventDefault();
 				event.stopPropagation();
 				openOdsPopover(odsBtn.dataset.cdpOdsInfo || '');
+				return;
+			}
+
+			const mapPhotoBtn = event.target.closest('[data-cdp-point-photo]');
+			if (mapPhotoBtn) {
+				event.preventDefault();
+				event.stopPropagation();
+				try {
+					const photos = JSON.parse(mapPhotoBtn.dataset.cdpPointPhotosJson || '[]');
+					const idx = parseInt(mapPhotoBtn.dataset.cdpPointPhotoIdx || '0', 10);
+					const title = mapPhotoBtn.dataset.cdpPointTitle || '';
+					openLightbox(photos, idx, title);
+				} catch (e) {
+					// Fallback a foto única
+					openLightbox([mapPhotoBtn.dataset.cdpPointPhoto], 0, mapPhotoBtn.dataset.cdpPointTitle || '');
+				}
 				return;
 			}
 			const shareBtn = event.target.closest('[data-cdp-share-btn]');

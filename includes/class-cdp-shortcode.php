@@ -65,8 +65,12 @@ class CDP_Shortcode {
 		$cover_aspect = in_array( $cover_mode, array( '16/10', '16/9', '4/3', '1/1', '3/4' ), true ) ? $cover_mode : 'auto';
 		$cover_height = 'custom' === $cover_mode ? ( (int) $settings['portada_altura'] ) . 'px' : 'auto';
 
+		$popup_cover_mode   = (string) ( $settings['popup_portada_proporcion'] ?? '16/10' );
+		$popup_cover_aspect = in_array( $popup_cover_mode, array( '16/10', '16/9', '4/3', '1/1', '3/4' ), true ) ? $popup_cover_mode : 'auto';
+		$popup_cover_height = 'custom' === $popup_cover_mode ? ( (int) ( $settings['popup_portada_altura'] ?? 280 ) ) . 'px' : 'auto';
+
 		$custom_css = sprintf(
-			':root { --cdp-primary: %1$s; --cdp-accent: %2$s; --cdp-bg: %3$s; --cdp-radius: %4$dpx; --cdp-title-size: %5$dpx; --cdp-title-weight: %6$s; --cdp-title-color: %7$s; --cdp-title-hover: %8$s; --cdp-cover-aspect: %9$s; --cdp-cover-height: %10$s; --cdp-cover-fit: %11$s; --cdp-cover-bg: %12$s; --cdp-ods-card-size: %13$dpx; --cdp-ods-modal-size: %14$dpx; --cdp-modal-logo-height: %15$dpx; --cdp-card-btn-bg: %16$s; --cdp-card-btn-hover-bg: %17$s; --cdp-card-btn-color: %18$s; --cdp-card-btn-icon-color: %19$s; --cdp-modal-btn-bg: %20$s; --cdp-modal-btn-color: %21$s; --cdp-modal-btn-icon-color: %22$s; --cdp-modal-btn-weight: %23$s; }',
+			':root { --cdp-primary: %1$s; --cdp-accent: %2$s; --cdp-bg: %3$s; --cdp-radius: %4$dpx; --cdp-title-size: %5$dpx; --cdp-title-weight: %6$s; --cdp-title-color: %7$s; --cdp-title-hover: %8$s; --cdp-cover-aspect: %9$s; --cdp-cover-height: %10$s; --cdp-cover-fit: %11$s; --cdp-cover-bg: %12$s; --cdp-ods-card-size: %13$dpx; --cdp-ods-modal-size: %14$dpx; --cdp-modal-logo-height: %15$dpx; --cdp-card-btn-bg: %16$s; --cdp-card-btn-hover-bg: %17$s; --cdp-card-btn-color: %18$s; --cdp-card-btn-icon-color: %19$s; --cdp-modal-btn-bg: %20$s; --cdp-modal-btn-color: %21$s; --cdp-modal-btn-icon-color: %22$s; --cdp-modal-btn-weight: %23$s; --cdp-popup-cover-aspect: %24$s; --cdp-popup-cover-height: %25$s; --cdp-popup-cover-fit: %26$s; --cdp-popup-title-size: %27$dpx; --cdp-popup-title-weight: %28$s; --cdp-popup-title-color: %29$s; --cdp-popup-subtitle-size: %30$dpx; --cdp-popup-subtitle-weight: %31$s; --cdp-popup-subtitle-color: %32$s; --cdp-popup-text-size: %33$dpx; --cdp-popup-text-color: %34$s; }',
 			esc_attr( (string) $settings['color_primario'] ),
 			esc_attr( (string) $settings['color_acento'] ),
 			esc_attr( (string) $settings['color_fondo'] ),
@@ -89,7 +93,18 @@ class CDP_Shortcode {
 			esc_attr( (string) $settings['modal_btn_bg'] ),
 			esc_attr( (string) $settings['modal_btn_color'] ),
 			esc_attr( (string) $settings['modal_btn_icono_color'] ),
-			esc_attr( (string) ( $settings['modal_btn_peso'] ?? '400' ) )
+			esc_attr( (string) ( $settings['modal_btn_peso'] ?? '400' ) ),
+			esc_attr( $popup_cover_aspect ),
+			esc_attr( $popup_cover_height ),
+			esc_attr( (string) ( $settings['popup_portada_ajuste'] ?? 'cover' ) ),
+			(int) ( $settings['popup_titulo_tamano'] ?? 22 ),
+			esc_attr( (string) ( $settings['popup_titulo_peso'] ?? '700' ) ),
+			esc_attr( (string) ( $settings['popup_titulo_color'] ?? '#0F172A' ) ),
+			(int) ( $settings['popup_subtitulo_tamano'] ?? 15 ),
+			esc_attr( (string) ( $settings['popup_subtitulo_peso'] ?? '400' ) ),
+			esc_attr( (string) ( $settings['popup_subtitulo_color'] ?? '#0F4C5C' ) ),
+			(int) ( $settings['popup_texto_tamano'] ?? 15 ),
+			esc_attr( (string) ( $settings['popup_texto_color'] ?? '#334155' ) )
 		);
 		wp_add_inline_style( 'cdp-frontend-css', $custom_css );
 
@@ -100,6 +115,14 @@ class CDP_Shortcode {
 			$lucide_map[ $key ] = $icon_data['svg'];
 		}
 
+		$ods_icons_saved = is_array( $settings['ods_icons'] ?? null ) ? $settings['ods_icons'] : array();
+		$ods_catalog_js  = CDP_Metaboxes::get_ods_catalog();
+		foreach ( $ods_catalog_js as $ods_num => $ods_item ) {
+			$ods_catalog_js[ $ods_num ]['icon'] = ! empty( $ods_icons_saved[ $ods_num ] )
+				? esc_url_raw( (string) $ods_icons_saved[ $ods_num ] )
+				: '';
+		}
+
 		wp_localize_script(
 			'cdp-frontend-js',
 			'cdpFrontendConfig',
@@ -108,7 +131,7 @@ class CDP_Shortcode {
 				'nonce'            => wp_create_nonce( 'cdp_frontend_nonce' ),
 				'portraitPosition' => (string) $settings['portada_posicion_vertical'],
 				'lucideIcons'      => $lucide_map,
-				'odsCatalog'       => CDP_Metaboxes::get_ods_catalog(),
+				'odsCatalog'       => $ods_catalog_js,
 				'leaflet'          => array(
 					'cssUrl' => 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
 					'jsUrl'  => 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
@@ -596,44 +619,48 @@ class CDP_Shortcode {
 			</div>
 
 			<div class="cdp-card__body">
-				<?php if ( $is_finalizado ) : ?>
-					<div class="cdp-card__status-row">
-						<span class="cdp-badge-finalizado"><?php esc_html_e( 'FINALIZADO', 'cartera-proyectos' ); ?></span>
-					</div>
-				<?php endif; ?>
-
 				<h3 class="cdp-card__title"><?php echo esc_html( get_the_title( $post_id ) ); ?></h3>
 
 				<?php if ( '' !== $excerpt ) : ?>
 					<p class="cdp-card__excerpt"><?php echo esc_html( $excerpt ); ?></p>
 				<?php endif; ?>
 
-				<?php if ( '' !== $periodo || '' !== $meta['ejecutor'] ) : ?>
-					<div class="cdp-card__meta">
-						<?php if ( '' !== $periodo ) : ?>
-							<span class="cdp-meta-item">
-								<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-									<rect x="3" y="4" width="18" height="18" rx="2"></rect>
-									<line x1="16" y1="2" x2="16" y2="6"></line>
-									<line x1="8" y1="2" x2="8" y2="6"></line>
-									<line x1="3" y1="10" x2="21" y2="10"></line>
-								</svg>
-								<?php echo esc_html( $periodo ); ?>
-							</span>
-						<?php endif; ?>
+				<div class="cdp-card__meta">
+					<?php if ( '' !== $periodo ) : ?>
+						<span class="cdp-meta-item">
+							<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+								<rect x="3" y="4" width="18" height="18" rx="2"></rect>
+								<line x1="16" y1="2" x2="16" y2="6"></line>
+								<line x1="8" y1="2" x2="8" y2="6"></line>
+								<line x1="3" y1="10" x2="21" y2="10"></line>
+							</svg>
+							<?php echo esc_html( $periodo ); ?>
+						</span>
+					<?php endif; ?>
 
-						<?php if ( '' !== $meta['ejecutor'] ) : ?>
-							<span class="cdp-meta-item">
-								<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-									<path d="M3 21h18"></path>
-									<path d="M5 21V7l7-4 7 4v14"></path>
-									<path d="M9 21v-6h6v6"></path>
-								</svg>
-								<?php echo esc_html( $meta['ejecutor'] ); ?>
-							</span>
-						<?php endif; ?>
-					</div>
-				<?php endif; ?>
+					<span class="cdp-meta-item cdp-meta-status <?php echo $is_finalizado ? 'cdp-meta-status--finalizado' : 'cdp-meta-status--activo'; ?>">
+						<?php
+						printf(
+							/* translators: %s: estado del proyecto */
+							esc_html__( 'Estado: %s', 'cartera-proyectos' ),
+							$is_finalizado
+								? esc_html__( 'Finalizado', 'cartera-proyectos' )
+								: esc_html__( 'En ejecución', 'cartera-proyectos' )
+						);
+						?>
+					</span>
+
+					<?php if ( '' !== $meta['ejecutor'] ) : ?>
+						<span class="cdp-meta-item">
+							<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+								<path d="M3 21h18"></path>
+								<path d="M5 21V7l7-4 7 4v14"></path>
+								<path d="M9 21v-6h6v6"></path>
+							</svg>
+							<?php echo esc_html( $meta['ejecutor'] ); ?>
+						</span>
+					<?php endif; ?>
+				</div>
 
 				<?php if ( ! empty( $meta['ods'] ) ) : ?>
 					<div class="cdp-card__ods" aria-label="<?php esc_attr_e( 'ODS vinculadas', 'cartera-proyectos' ); ?>">

@@ -586,6 +586,7 @@ class CDP_Metaboxes {
 									data-lat="<?php echo esc_attr( (string) $sp['lat'] ); ?>"
 									data-lng="<?php echo esc_attr( (string) $sp['lng'] ); ?>"
 									data-nota="<?php echo esc_attr( $sp['nota'] ); ?>"
+									data-dirigido="<?php echo esc_attr( (string) ( $sp['dirigido_a'] ?? '' ) ); ?>"
 								>
 									<span class="dashicons dashicons-location" aria-hidden="true"></span>
 									<span><?php echo esc_html( $sp['nombre'] ); ?></span>
@@ -597,12 +598,35 @@ class CDP_Metaboxes {
 
 				<div class="cdp-points-list" data-cdp-points-list>
 					<?php foreach ( $meta['puntos_mapa'] as $point ) : ?>
+						<?php
+						$pt_fotos    = is_array( $point['fotos'] ?? null ) ? $point['fotos'] : array();
+						$pt_dirigido = (string) ( $point['dirigido_a'] ?? '' );
+						?>
 						<div class="cdp-point-row" data-cdp-point-item>
-							<input type="text" name="cdp_point_nombre[]" value="<?php echo esc_attr( $point['nombre'] ); ?>" placeholder="<?php esc_attr_e( 'Nombre del lugar / comunidad', 'cartera-proyectos' ); ?>" class="cdp-input" />
-							<input type="text" name="cdp_point_lat[]" value="<?php echo esc_attr( (string) $point['lat'] ); ?>" placeholder="Lat (ej. -3.7491)" class="cdp-input" data-cdp-point-lat />
-							<input type="text" name="cdp_point_lng[]" value="<?php echo esc_attr( (string) $point['lng'] ); ?>" placeholder="Lng (ej. -73.2538)" class="cdp-input" data-cdp-point-lng />
-							<input type="text" name="cdp_point_nota[]" value="<?php echo esc_attr( $point['nota'] ); ?>" placeholder="<?php esc_attr_e( 'Nota opcional (sede, escuela...)', 'cartera-proyectos' ); ?>" class="cdp-input" />
-							<button type="button" class="button button-link-delete" data-cdp-remove-point>&times;</button>
+							<div class="cdp-point-row__top">
+								<input type="text" name="cdp_point_nombre[]" value="<?php echo esc_attr( $point['nombre'] ); ?>" placeholder="<?php esc_attr_e( 'Nombre del lugar / comunidad', 'cartera-proyectos' ); ?>" class="cdp-input" />
+								<input type="text" name="cdp_point_lat[]" value="<?php echo esc_attr( (string) $point['lat'] ); ?>" placeholder="Lat (ej. -3.7491)" class="cdp-input" data-cdp-point-lat />
+								<input type="text" name="cdp_point_lng[]" value="<?php echo esc_attr( (string) $point['lng'] ); ?>" placeholder="Lng (ej. -73.2538)" class="cdp-input" data-cdp-point-lng />
+								<button type="button" class="button button-link-delete" data-cdp-remove-point aria-label="<?php esc_attr_e( 'Quitar punto', 'cartera-proyectos' ); ?>">&times;</button>
+							</div>
+							<div class="cdp-point-row__mid">
+								<input type="text" name="cdp_point_dirigido[]" value="<?php echo esc_attr( $pt_dirigido ); ?>" placeholder="<?php esc_attr_e( 'Dirigido a (ej. Niñas, niños, familias, docentes...)', 'cartera-proyectos' ); ?>" class="cdp-input" />
+								<input type="text" name="cdp_point_nota[]" value="<?php echo esc_attr( $point['nota'] ); ?>" placeholder="<?php esc_attr_e( 'Nota opcional (sede, escuela, comunidad...)', 'cartera-proyectos' ); ?>" class="cdp-input" />
+							</div>
+							<div class="cdp-point-row__photos" data-cdp-point-photos-wrap>
+								<input type="hidden" name="cdp_point_fotos[]" value="<?php echo esc_attr( implode( ',', $pt_fotos ) ); ?>" data-cdp-point-fotos-input />
+								<button type="button" class="button button-small" data-cdp-point-add-photos>
+									<?php esc_html_e( '+ Foto(s) del lugar (opcional)', 'cartera-proyectos' ); ?>
+								</button>
+								<div class="cdp-point-photos-preview" data-cdp-point-photos-list>
+									<?php foreach ( $pt_fotos as $foto_url ) : ?>
+										<span class="cdp-point-photo-thumb" data-photo-url="<?php echo esc_url( $foto_url ); ?>">
+											<img src="<?php echo esc_url( $foto_url ); ?>" alt="" />
+											<button type="button" class="cdp-point-photo-del" data-cdp-point-del-photo>&times;</button>
+										</span>
+									<?php endforeach; ?>
+								</div>
+							</div>
 						</div>
 					<?php endforeach; ?>
 				</div>
@@ -753,18 +777,26 @@ class CDP_Metaboxes {
 		$p_lngs    = isset( $_POST['cdp_point_lng'] ) && is_array( $_POST['cdp_point_lng'] )
 			? array_map( 'sanitize_text_field', wp_unslash( $_POST['cdp_point_lng'] ) )
 			: array();
-		$p_notas   = isset( $_POST['cdp_point_nota'] ) && is_array( $_POST['cdp_point_nota'] )
+		$p_notas     = isset( $_POST['cdp_point_nota'] ) && is_array( $_POST['cdp_point_nota'] )
 			? array_map( 'sanitize_text_field', wp_unslash( $_POST['cdp_point_nota'] ) )
+			: array();
+		$p_dirigidos = isset( $_POST['cdp_point_dirigido'] ) && is_array( $_POST['cdp_point_dirigido'] )
+			? array_map( 'sanitize_text_field', wp_unslash( $_POST['cdp_point_dirigido'] ) )
+			: array();
+		$p_fotos     = isset( $_POST['cdp_point_fotos'] ) && is_array( $_POST['cdp_point_fotos'] )
+			? array_map( 'sanitize_text_field', wp_unslash( $_POST['cdp_point_fotos'] ) )
 			: array();
 
 		$raw_points = array();
 		$count_pts  = max( count( $p_nombres ), count( $p_lats ), count( $p_lngs ) );
 		for ( $i = 0; $i < $count_pts; $i++ ) {
 			$raw_points[] = array(
-				'nombre' => $p_nombres[ $i ] ?? '',
-				'lat'    => $p_lats[ $i ] ?? '',
-				'lng'    => $p_lngs[ $i ] ?? '',
-				'nota'   => $p_notas[ $i ] ?? '',
+				'nombre'     => $p_nombres[ $i ] ?? '',
+				'lat'        => $p_lats[ $i ] ?? '',
+				'lng'        => $p_lngs[ $i ] ?? '',
+				'nota'       => $p_notas[ $i ] ?? '',
+				'dirigido_a' => $p_dirigidos[ $i ] ?? '',
+				'fotos'      => $p_fotos[ $i ] ?? '',
 			);
 		}
 		$clean_points = CDP_Security::sanitize_map_points( $raw_points );
@@ -782,22 +814,52 @@ class CDP_Metaboxes {
 
 	/**
 	 * Devuelve la biblioteca global de puntos de intervención guardados para reutilizar.
+	 * Si aún no se sincronizaron proyectos previos, los recopila automáticamente una sola vez.
 	 *
-	 * @return array<int, array{nombre: string, lat: float, lng: float, nota: string}>
+	 * @return array<int, array{nombre: string, lat: float, lng: float, nota: string, dirigido_a: string, fotos: array<int, string>}>
 	 */
 	public static function get_saved_map_points(): array {
-		$saved = get_option( 'cdp_saved_map_points', array() );
-		return CDP_Security::sanitize_map_points( $saved );
+		$saved  = get_option( 'cdp_saved_map_points', array() );
+		$clean  = CDP_Security::sanitize_map_points( $saved );
+		$synced = (int) get_option( 'cdp_saved_points_synced', 0 );
+
+		if ( 0 === $synced ) {
+			$project_ids = get_posts(
+				array(
+					'post_type'      => 'cdp_proyecto',
+					'post_status'    => array( 'publish', 'draft', 'pending', 'private' ),
+					'posts_per_page' => 200,
+					'fields'         => 'ids',
+					'no_found_rows'  => true,
+				)
+			);
+
+			$collected = $clean;
+			foreach ( $project_ids as $pid ) {
+				$pts = CDP_Security::sanitize_map_points( get_post_meta( (int) $pid, '_cdp_puntos_mapa', true ) );
+				if ( ! empty( $pts ) ) {
+					$collected = array_merge( $collected, $pts );
+				}
+			}
+
+			update_option( 'cdp_saved_points_synced', 1, false );
+			if ( ! empty( $collected ) ) {
+				self::merge_saved_map_points( $collected );
+				$clean = CDP_Security::sanitize_map_points( get_option( 'cdp_saved_map_points', array() ) );
+			}
+		}
+
+		return $clean;
 	}
 
 	/**
 	 * Fusiona nuevos puntos de intervención en la biblioteca global evitando duplicados.
 	 *
-	 * @param array<int, array{nombre: string, lat: float, lng: float, nota: string}> $new_points Puntos nuevos.
+	 * @param array<int, array<string, mixed>> $new_points Puntos nuevos.
 	 * @return void
 	 */
 	public static function merge_saved_map_points( array $new_points ): void {
-		$existing = self::get_saved_map_points();
+		$existing = CDP_Security::sanitize_map_points( get_option( 'cdp_saved_map_points', array() ) );
 		$index    = array();
 
 		foreach ( $existing as $pt ) {
@@ -805,9 +867,17 @@ class CDP_Metaboxes {
 			$index[ $key ] = $pt;
 		}
 
-		foreach ( $new_points as $pt ) {
-			$key           = strtolower( trim( $pt['nombre'] ) ) . '|' . round( (float) $pt['lat'], 4 ) . '|' . round( (float) $pt['lng'], 4 );
-			$index[ $key ] = $pt;
+		foreach ( CDP_Security::sanitize_map_points( $new_points ) as $pt ) {
+			$key = strtolower( trim( $pt['nombre'] ) ) . '|' . round( (float) $pt['lat'], 4 ) . '|' . round( (float) $pt['lng'], 4 );
+			// Guardar en la biblioteca global el punto reutilizable (nombre, coordenadas y referencia).
+			$index[ $key ] = array(
+				'nombre'     => $pt['nombre'],
+				'lat'        => $pt['lat'],
+				'lng'        => $pt['lng'],
+				'nota'       => $pt['nota'],
+				'dirigido_a' => $pt['dirigido_a'],
+				'fotos'      => array(),
+			);
 		}
 
 		update_option( 'cdp_saved_map_points', array_values( $index ), false );
