@@ -107,25 +107,73 @@ class CDP_Security {
 	}
 
 	/**
-	 * Sanitiza una lista de URLs de imágenes/logos.
+	 * Sanitiza una lista de logos con enlace opcional (retrocompatible con arreglos de URLs simples).
 	 *
-	 * @param mixed $urls Lista de URLs recibida.
-	 * @return array<int, string>
+	 * @param mixed $items Lista de logos (strings o arreglos ['url' => ..., 'link' => ...]).
+	 * @return array<int, array{url: string, link: string}>
 	 */
-	public static function sanitize_url_list( mixed $urls ): array {
-		if ( ! is_array( $urls ) ) {
+	public static function sanitize_logo_items( mixed $items ): array {
+		if ( ! is_array( $items ) ) {
 			return array();
 		}
 
 		$clean = array();
-		foreach ( $urls as $url ) {
-			$sanitized = esc_url_raw( trim( (string) $url ) );
-			if ( '' !== $sanitized ) {
-				$clean[] = $sanitized;
+		$seen  = array();
+
+		foreach ( $items as $item ) {
+			$url  = '';
+			$link = '';
+
+			if ( is_string( $item ) ) {
+				$url = esc_url_raw( trim( $item ) );
+			} elseif ( is_array( $item ) ) {
+				$url  = esc_url_raw( trim( (string) ( $item['url'] ?? '' ) ) );
+				$link = esc_url_raw( trim( (string) ( $item['link'] ?? '' ) ) );
 			}
+
+			if ( '' === $url ) {
+				continue;
+			}
+
+			$dedupe_key = $url . '|' . $link;
+			if ( isset( $seen[ $dedupe_key ] ) ) {
+				continue;
+			}
+			$seen[ $dedupe_key ] = true;
+
+			$clean[] = array(
+				'url'  => $url,
+				'link' => $link,
+			);
 		}
 
-		return array_values( array_unique( $clean ) );
+		return $clean;
+	}
+
+	/**
+	 * Formatea el periodo de ejecución de forma flexible (meses, mismo año o rango).
+	 *
+	 * @param string $inicio Inicio o periodo único (ej. "2024", "Marzo 2025", "Ene – Jun 2025").
+	 * @param string $fin    Fin opcional (ej. "2026", "En curso" o vacío).
+	 * @return string
+	 */
+	public static function format_periodo( string $inicio, string $fin ): string {
+		$inicio = trim( $inicio );
+		$fin    = trim( $fin );
+
+		if ( '' === $inicio && '' === $fin ) {
+			return '';
+		}
+
+		if ( '' === $fin || mb_strtolower( $inicio ) === mb_strtolower( $fin ) ) {
+			return $inicio;
+		}
+
+		if ( '' === $inicio ) {
+			return $fin;
+		}
+
+		return $inicio . ' – ' . $fin;
 	}
 
 	/**
@@ -264,27 +312,22 @@ class CDP_Security {
 	}
 
 	/**
-	 * Sanitiza el año de implementación (4 dígitos entre 1950 y 2100 o vacío).
+	 * Sanitiza la fecha/año de inicio o periodo único (flexible: ej. "2024", "Marzo 2025", "Ene - Jun 2025").
 	 *
 	 * @param string $value Valor recibido.
 	 * @return string
 	 */
 	public static function sanitize_anio_inicio( string $value ): string {
-		$clean = preg_replace( '/[^0-9]/', '', $value );
-		if ( '' === $clean || null === $clean ) {
+		$clean = sanitize_text_field( $value );
+		if ( '' === $clean ) {
 			return '';
 		}
 
-		$year = absint( $clean );
-		if ( $year < 1950 || $year > 2100 ) {
-			return '';
-		}
-
-		return (string) $year;
+		return mb_substr( $clean, 0, 40 );
 	}
 
 	/**
-	 * Sanitiza el año o texto de finalización (ej. "2026" o "En curso").
+	 * Sanitiza la fecha/año de finalización (ej. "2026", "Dic 2025", "En curso" o vacío).
 	 *
 	 * @param string $value Valor recibido.
 	 * @return string
@@ -295,7 +338,7 @@ class CDP_Security {
 			return '';
 		}
 
-		return mb_substr( $clean, 0, 30 );
+		return mb_substr( $clean, 0, 40 );
 	}
 
 	/**

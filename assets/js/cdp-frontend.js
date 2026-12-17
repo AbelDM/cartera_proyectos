@@ -98,9 +98,9 @@
 	}
 
 	/**
-	 * Genera el HTML de una fila de logos institucionales.
+	 * Genera el HTML de una fila de logos institucionales (con enlace opcional por logo).
 	 *
-	 * @param {string[]} logos
+	 * @param {Array<{url: string, link?: string}|string>} logos
 	 * @param {string} label
 	 * @returns {string}
 	 */
@@ -111,14 +111,29 @@
 		return (
 			'<div class="cdp-modal__logos">' +
 			logos
-				.map(
-					(url) =>
-						'<span class="cdp-modal__logo-frame"><img src="' +
+				.map((item) => {
+					const url = typeof item === 'string' ? item : item && item.url ? item.url : '';
+					const link = typeof item === 'object' && item && item.link ? item.link : '';
+					if (!url) {
+						return '';
+					}
+					const imgHtml =
+						'<img src="' +
 						escapeHtml(url) +
 						'" alt="' +
 						escapeHtml(label) +
-						'" loading="lazy" /></span>'
-				)
+						'" loading="lazy" />';
+					if (link) {
+						return (
+							'<a href="' +
+							escapeHtml(link) +
+							'" target="_blank" rel="noopener noreferrer" class="cdp-modal__logo-frame cdp-modal__logo-frame--link">' +
+							imgHtml +
+							'</a>'
+						);
+					}
+					return '<span class="cdp-modal__logo-frame">' + imgHtml + '</span>';
+				})
 				.join('') +
 			'</div>'
 		);
@@ -277,9 +292,9 @@
 						scrollWheelZoom: true,
 					});
 
-					L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-						attribution: '&copy; OpenStreetMap &copy; CARTO',
-						maxZoom: 18,
+					L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+						attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
+						maxZoom: 19,
 					}).addTo(mapInstance);
 
 					mapMarkersLayer = L.layerGroup().addTo(mapInstance);
@@ -646,7 +661,7 @@
 			if (data.periodo) {
 				metaBoxes.push(
 					'<div class="cdp-modal__meta-box"><span class="cdp-modal__meta-label">' +
-						escapeHtml(i18n.periodo || 'Temporalidad') +
+						escapeHtml(i18n.periodo || 'Periodo') +
 						'</span><span class="cdp-modal__meta-value">' +
 						escapeHtml(data.periodo) +
 						'</span></div>'

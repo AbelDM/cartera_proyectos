@@ -3,7 +3,7 @@
  * Plugin Name:       Cartera de Proyectos
  * Plugin URI:        https://github.com/AbelDM/cartera_proyectos
  * Description:       Gestiona y exhibe un portafolio profesional de proyectos sociales, ambientales e institucionales con filtros AJAX, trazabilidad de aliados y alineamiento visual a los 17 ODS de la ONU.
- * Version:           1.2.2
+ * Version:           1.3.0
  * Requires at least: 6.0
  * Requires PHP:      8.1
  * Author:            Abel Daza
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Constantes globales del plugin.
  */
-define( 'CDP_VERSION', '1.2.2' );
+define( 'CDP_VERSION', '1.3.0' );
 define( 'CDP_PLUGIN_FILE', __FILE__ );
 define( 'CDP_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CDP_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -140,7 +140,22 @@ final class CDP_Plugin {
 	 */
 	private function register_hooks(): void {
 		add_action( 'init', array( $this, 'load_textdomain' ) );
+		add_action( 'init', array( $this, 'maybe_flush_rewrites_on_upgrade' ), 20 );
 		add_filter( 'plugin_action_links_' . CDP_PLUGIN_BASENAME, array( $this, 'add_plugin_action_links' ) );
+	}
+
+	/**
+	 * Limpia las reglas de reescritura una sola vez tras actualizar versión
+	 * para liberar el slug /proyectos/ hacia páginas propias del sitio.
+	 *
+	 * @return void
+	 */
+	public function maybe_flush_rewrites_on_upgrade(): void {
+		$stored_version = (string) get_option( 'cdp_db_version', '' );
+		if ( CDP_VERSION !== $stored_version ) {
+			flush_rewrite_rules( false );
+			update_option( 'cdp_db_version', CDP_VERSION, false );
+		}
 	}
 
 	/**
@@ -188,6 +203,7 @@ final class CDP_Plugin {
 			'color_acento'                  => '#E36414',
 			'color_fondo'                   => '#F8FAFC',
 			'radio_bordes'                  => 14,
+			'columnas'                      => 3,
 			'por_pagina'                    => 12,
 			'eliminar_datos_al_desinstalar' => 0,
 			// Configuración de títulos de proyecto (tarjetas y popup).
@@ -205,6 +221,8 @@ final class CDP_Plugin {
 			'ods_icons'                     => array(),
 			'ods_tamano_tarjeta'            => 34,
 			'ods_tamano_popup'              => 56,
+			// Tamaño de logos institucionales en popup.
+			'logo_altura_popup'             => 40,
 			// Configuración del botón de la tarjeta (por defecto: VISTA RÁPIDA).
 			'card_btn_texto'                => __( 'VISTA RÁPIDA', 'cartera-proyectos' ),
 			'card_btn_tamano'               => 'md',

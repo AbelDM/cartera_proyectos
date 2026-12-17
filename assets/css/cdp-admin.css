@@ -459,14 +459,31 @@
 
 .cdp-logos-picker__list {
 	display: flex;
-	flex-wrap: wrap;
+	flex-direction: column;
 	gap: 8px;
+}
+
+.cdp-logo-row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.cdp-logo-link-input {
+	flex: 1 1 auto;
+	min-width: 0;
+	padding: 6px 8px !important;
+	border: 1px solid #cbd5e1 !important;
+	border-radius: 6px !important;
+	font-size: 12px;
+	background: #ffffff;
 }
 
 .cdp-logo-thumb {
 	position: relative;
+	flex-shrink: 0;
 	width: 78px;
-	height: 50px;
+	height: 46px;
 	border-radius: 6px;
 	border: 1px solid #cbd5e1;
 	background: #ffffff;

@@ -151,11 +151,7 @@ class CDP_Ajax {
 			}
 		}
 
-		$periodo = trim(
-			$meta['anio_inicio'] .
-			( '' !== $meta['anio_inicio'] && '' !== $meta['anio_fin'] ? ' – ' : '' ) .
-			$meta['anio_fin']
-		);
+		$periodo = CDP_Security::format_periodo( $meta['anio_inicio'], $meta['anio_fin'] );
 
 		$content_html = wp_kses_post( apply_filters( 'the_content', (string) $post->post_content ) );
 		if ( '' === trim( wp_strip_all_tags( $content_html ) ) && has_excerpt( $post->ID ) ) {
@@ -256,11 +252,7 @@ class CDP_Ajax {
 				$lineas_terms = get_the_terms( $post->ID, 'cdp_linea_accion' );
 				$linea_name   = ( ! is_wp_error( $lineas_terms ) && ! empty( $lineas_terms ) ) ? $lineas_terms[0]->name : '';
 				$thumb_url    = get_the_post_thumbnail_url( $post->ID, 'medium' );
-				$periodo      = trim(
-					$meta['anio_inicio'] .
-					( '' !== $meta['anio_inicio'] && '' !== $meta['anio_fin'] ? ' – ' : '' ) .
-					$meta['anio_fin']
-				);
+				$periodo      = CDP_Security::format_periodo( $meta['anio_inicio'], $meta['anio_fin'] );
 
 				$project_summary = array(
 					'id'                   => $post->ID,

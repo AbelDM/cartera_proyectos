@@ -78,6 +78,14 @@ class CDP_Admin_Pages {
 		$radio = isset( $input['radio_bordes'] ) ? absint( $input['radio_bordes'] ) : 14;
 		$radio = min( max( $radio, 0 ), 32 );
 
+		$columnas = isset( $input['columnas'] ) ? absint( $input['columnas'] ) : 3;
+		if ( ! in_array( $columnas, array( 1, 2, 3, 4 ), true ) ) {
+			$columnas = 3;
+		}
+
+		$logo_altura_popup = isset( $input['logo_altura_popup'] ) ? absint( $input['logo_altura_popup'] ) : 40;
+		$logo_altura_popup = min( max( $logo_altura_popup, 20 ), 120 );
+
 		$titulo_tamano = isset( $input['titulo_tamano'] ) ? absint( $input['titulo_tamano'] ) : 18;
 		$titulo_tamano = min( max( $titulo_tamano, 12 ), 40 );
 
@@ -159,7 +167,9 @@ class CDP_Admin_Pages {
 			'color_acento'                  => CDP_Security::sanitize_hex_color_safe( (string) ( $input['color_acento'] ?? '' ), '#E36414' ),
 			'color_fondo'                   => CDP_Security::sanitize_hex_color_safe( (string) ( $input['color_fondo'] ?? '' ), '#F8FAFC' ),
 			'radio_bordes'                  => $radio,
+			'columnas'                      => $columnas,
 			'por_pagina'                    => CDP_Security::sanitize_per_page( $input['por_pagina'] ?? 12, 12 ),
+			'logo_altura_popup'             => $logo_altura_popup,
 			'eliminar_datos_al_desinstalar' => ! empty( $input['eliminar_datos_al_desinstalar'] ) ? 1 : 0,
 			'titulo_tamano'                 => $titulo_tamano,
 			'titulo_peso'                   => $titulo_peso,
@@ -273,6 +283,20 @@ class CDP_Admin_Pages {
 									value="<?php echo esc_attr( (string) $settings['radio_bordes'] ); ?>"
 									class="cdp-input"
 								/>
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_columnas"><?php esc_html_e( 'Tarjetas por fila (escritorio)', 'cartera-proyectos' ); ?></label>
+								<select
+									id="cdp_columnas"
+									name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[columnas]"
+									class="cdp-input"
+								>
+									<option value="1" <?php selected( (int) $settings['columnas'], 1 ); ?>><?php esc_html_e( '1 tarjeta por fila', 'cartera-proyectos' ); ?></option>
+									<option value="2" <?php selected( (int) $settings['columnas'], 2 ); ?>><?php esc_html_e( '2 tarjetas por fila', 'cartera-proyectos' ); ?></option>
+									<option value="3" <?php selected( (int) $settings['columnas'], 3 ); ?>><?php esc_html_e( '3 tarjetas por fila (defecto)', 'cartera-proyectos' ); ?></option>
+									<option value="4" <?php selected( (int) $settings['columnas'], 4 ); ?>><?php esc_html_e( '4 tarjetas por fila', 'cartera-proyectos' ); ?></option>
+								</select>
 							</div>
 
 							<div class="cdp-setting-item">
@@ -596,6 +620,19 @@ class CDP_Admin_Pages {
 									/>
 									<code><?php echo esc_html( (string) $settings['modal_btn_icono_color'] ); ?></code>
 								</div>
+							</div>
+							<div class="cdp-setting-item">
+								<label for="cdp_logo_altura_popup"><?php esc_html_e( 'Altura de Logos Institucionales en Popup (px)', 'cartera-proyectos' ); ?></label>
+								<input
+									type="number"
+									id="cdp_logo_altura_popup"
+									name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[logo_altura_popup]"
+									min="20"
+									max="120"
+									value="<?php echo esc_attr( (string) $settings['logo_altura_popup'] ); ?>"
+									class="cdp-input"
+								/>
+								<p class="cdp-field-help"><?php esc_html_e( 'Controla el tamaño de los logos de Ejecutor, Con el apoyo de y Con el auspicio de en el popup.', 'cartera-proyectos' ); ?></p>
 							</div>
 						</div>
 

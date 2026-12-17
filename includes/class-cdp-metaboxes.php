@@ -213,12 +213,12 @@ class CDP_Metaboxes {
 			'url_externa'          => esc_url_raw( (string) get_post_meta( $post_id, '_cdp_url_externa', true ) ),
 			'comportamiento_boton' => CDP_Security::sanitize_comportamiento( (string) get_post_meta( $post_id, '_cdp_comportamiento_boton', true ) ),
 			'ejecutor'             => sanitize_text_field( (string) get_post_meta( $post_id, '_cdp_ejecutor', true ) ),
-			'ejecutor_logos'       => CDP_Security::sanitize_url_list( get_post_meta( $post_id, '_cdp_ejecutor_logos', true ) ),
+			'ejecutor_logos'       => CDP_Security::sanitize_logo_items( get_post_meta( $post_id, '_cdp_ejecutor_logos', true ) ),
 			'co_ejecutor'          => sanitize_text_field( (string) get_post_meta( $post_id, '_cdp_co_ejecutor', true ) ),
 			'apoyo'                => sanitize_textarea_field( (string) get_post_meta( $post_id, '_cdp_apoyo', true ) ),
-			'apoyo_logos'          => CDP_Security::sanitize_url_list( get_post_meta( $post_id, '_cdp_apoyo_logos', true ) ),
+			'apoyo_logos'          => CDP_Security::sanitize_logo_items( get_post_meta( $post_id, '_cdp_apoyo_logos', true ) ),
 			'auspicio'             => sanitize_textarea_field( (string) get_post_meta( $post_id, '_cdp_auspicio', true ) ),
-			'auspicio_logos'       => CDP_Security::sanitize_url_list( get_post_meta( $post_id, '_cdp_auspicio_logos', true ) ),
+			'auspicio_logos'       => CDP_Security::sanitize_logo_items( get_post_meta( $post_id, '_cdp_auspicio_logos', true ) ),
 			'anio_inicio'          => CDP_Security::sanitize_anio_inicio( (string) get_post_meta( $post_id, '_cdp_anio_inicio', true ) ),
 			'anio_fin'             => CDP_Security::sanitize_anio_fin( (string) get_post_meta( $post_id, '_cdp_anio_fin', true ) ),
 			'ods'                  => CDP_Security::sanitize_ods_list( get_post_meta( $post_id, '_cdp_ods', true ) ),
@@ -308,33 +308,32 @@ class CDP_Metaboxes {
 
 			<!-- Pestaña 2: Actores y Temporalidad -->
 			<div class="cdp-tab-panel" role="tabpanel" data-cdp-panel="institucional">
-				<div class="cdp-section-heading"><?php esc_html_e( 'Temporalidad del Proyecto', 'cartera-proyectos' ); ?></div>
+				<div class="cdp-section-heading"><?php esc_html_e( 'Periodo del Proyecto', 'cartera-proyectos' ); ?></div>
 				<div class="cdp-field-grid">
 					<div class="cdp-field">
-						<label for="cdp_anio_inicio"><?php esc_html_e( 'Año de implementación', 'cartera-proyectos' ); ?></label>
+						<label for="cdp_anio_inicio"><?php esc_html_e( 'Inicio / Periodo (meses o año)', 'cartera-proyectos' ); ?></label>
 						<input
-							type="number"
+							type="text"
 							id="cdp_anio_inicio"
 							name="cdp_anio_inicio"
 							class="cdp-input"
-							min="1950"
-							max="2100"
-							step="1"
+							maxlength="40"
 							value="<?php echo esc_attr( $meta['anio_inicio'] ); ?>"
-							placeholder="2024"
+							placeholder="<?php esc_attr_e( 'Ej. 2024, Marzo 2025 o Ene – Jun 2025', 'cartera-proyectos' ); ?>"
 						/>
+						<p class="cdp-field-help"><?php esc_html_e( 'Si el proyecto se ejecutó en un solo año o pocos meses, puedes escribirlo aquí y dejar Fin vacío.', 'cartera-proyectos' ); ?></p>
 					</div>
 
 					<div class="cdp-field">
-						<label for="cdp_anio_fin"><?php esc_html_e( 'Año de finalización', 'cartera-proyectos' ); ?></label>
+						<label for="cdp_anio_fin"><?php esc_html_e( 'Finalización (opcional)', 'cartera-proyectos' ); ?></label>
 						<input
 							type="text"
 							id="cdp_anio_fin"
 							name="cdp_anio_fin"
 							class="cdp-input"
-							maxlength="30"
+							maxlength="40"
 							value="<?php echo esc_attr( $meta['anio_fin'] ); ?>"
-							placeholder="<?php esc_attr_e( 'Ej. 2026 o En curso', 'cartera-proyectos' ); ?>"
+							placeholder="<?php esc_attr_e( 'Ej. 2026, Dic 2025 o En curso', 'cartera-proyectos' ); ?>"
 						/>
 					</div>
 				</div>
@@ -525,19 +524,34 @@ class CDP_Metaboxes {
 		);
 
 		foreach ( $logo_fields as $post_key => $meta_key ) {
-			$raw_logos = isset( $_POST[ $post_key ] ) && is_array( $_POST[ $post_key ] )
-				? array_map( 'esc_url_raw', wp_unslash( $_POST[ $post_key ] ) )
+			$urls_key  = $post_key . '_url';
+			$links_key = $post_key . '_link';
+
+			$raw_urls  = isset( $_POST[ $urls_key ] ) && is_array( $_POST[ $urls_key ] )
+				? array_map( 'esc_url_raw', wp_unslash( $_POST[ $urls_key ] ) )
 				: array();
-			update_post_meta( $post_id, $meta_key, CDP_Security::sanitize_url_list( $raw_logos ) );
+			$raw_links = isset( $_POST[ $links_key ] ) && is_array( $_POST[ $links_key ] )
+				? array_map( 'esc_url_raw', wp_unslash( $_POST[ $links_key ] ) )
+				: array();
+
+			$items = array();
+			foreach ( $raw_urls as $idx => $logo_url ) {
+				$items[] = array(
+					'url'  => (string) $logo_url,
+					'link' => isset( $raw_links[ $idx ] ) ? (string) $raw_links[ $idx ] : '',
+				);
+			}
+
+			update_post_meta( $post_id, $meta_key, CDP_Security::sanitize_logo_items( $items ) );
 		}
 	}
 
 	/**
-	 * Renderiza el selector visual múltiple de logos (SVG, PNG, JPG, WEBP) para actores.
+	 * Renderiza el selector visual múltiple de logos con enlace opcional por logo.
 	 *
-	 * @param string             $field_name Nombre del campo POST (sin corchetes).
-	 * @param string             $label      Etiqueta descriptiva.
-	 * @param array<int, string> $logos      Lista de URLs de logos guardados.
+	 * @param string                                      $field_name Nombre base del campo POST.
+	 * @param string                                      $label      Etiqueta descriptiva.
+	 * @param array<int, array{url: string, link: string}> $logos      Lista de logos guardados.
 	 * @return void
 	 */
 	private function render_logos_uploader( string $field_name, string $label, array $logos ): void {
@@ -550,11 +564,20 @@ class CDP_Metaboxes {
 				</button>
 			</div>
 			<div class="cdp-logos-picker__list" data-cdp-logos-list>
-				<?php foreach ( $logos as $logo_url ) : ?>
-					<div class="cdp-logo-thumb" data-cdp-logo-item>
-						<img src="<?php echo esc_url( $logo_url ); ?>" alt="" />
-						<input type="hidden" name="<?php echo esc_attr( $field_name ); ?>[]" value="<?php echo esc_url( $logo_url ); ?>" />
-						<button type="button" class="cdp-logo-thumb__remove" data-cdp-remove-logo aria-label="<?php esc_attr_e( 'Quitar logo', 'cartera-proyectos' ); ?>">&times;</button>
+				<?php foreach ( $logos as $logo ) : ?>
+					<div class="cdp-logo-row" data-cdp-logo-item>
+						<div class="cdp-logo-thumb">
+							<img src="<?php echo esc_url( $logo['url'] ); ?>" alt="" />
+							<input type="hidden" name="<?php echo esc_attr( $field_name ); ?>_url[]" value="<?php echo esc_url( $logo['url'] ); ?>" />
+							<button type="button" class="cdp-logo-thumb__remove" data-cdp-remove-logo aria-label="<?php esc_attr_e( 'Quitar logo', 'cartera-proyectos' ); ?>">&times;</button>
+						</div>
+						<input
+							type="url"
+							name="<?php echo esc_attr( $field_name ); ?>_link[]"
+							value="<?php echo esc_url( $logo['link'] ); ?>"
+							placeholder="<?php esc_attr_e( 'Enlace opcional al hacer clic (https://...)', 'cartera-proyectos' ); ?>"
+							class="cdp-logo-link-input"
+						/>
 					</div>
 				<?php endforeach; ?>
 			</div>

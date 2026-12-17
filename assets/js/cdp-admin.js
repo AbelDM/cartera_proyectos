@@ -193,9 +193,12 @@
 							return;
 						}
 
-						const item = document.createElement('div');
-						item.className = 'cdp-logo-thumb';
-						item.setAttribute('data-cdp-logo-item', '');
+						const row = document.createElement('div');
+						row.className = 'cdp-logo-row';
+						row.setAttribute('data-cdp-logo-item', '');
+
+						const thumb = document.createElement('div');
+						thumb.className = 'cdp-logo-thumb';
 
 						const img = document.createElement('img');
 						img.src = data.url;
@@ -203,7 +206,7 @@
 
 						const hidden = document.createElement('input');
 						hidden.type = 'hidden';
-						hidden.name = fieldName + '[]';
+						hidden.name = fieldName + '_url[]';
 						hidden.value = data.url;
 
 						const removeBtn = document.createElement('button');
@@ -213,10 +216,20 @@
 						removeBtn.setAttribute('aria-label', l10n.removeLabel || 'Quitar');
 						removeBtn.textContent = '×';
 
-						item.appendChild(img);
-						item.appendChild(hidden);
-						item.appendChild(removeBtn);
-						listEl.appendChild(item);
+						thumb.appendChild(img);
+						thumb.appendChild(hidden);
+						thumb.appendChild(removeBtn);
+
+						const linkInput = document.createElement('input');
+						linkInput.type = 'url';
+						linkInput.name = fieldName + '_link[]';
+						linkInput.value = '';
+						linkInput.placeholder = 'Enlace opcional al hacer clic (https://...)';
+						linkInput.className = 'cdp-logo-link-input';
+
+						row.appendChild(thumb);
+						row.appendChild(linkInput);
+						listEl.appendChild(row);
 					});
 				});
 

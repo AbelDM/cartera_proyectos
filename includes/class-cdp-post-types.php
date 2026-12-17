@@ -65,23 +65,21 @@ class CDP_Post_Types {
 			'supports'            => array( 'title', 'editor', 'thumbnail', 'excerpt' ),
 			'taxonomies'          => array( 'cdp_linea_accion', 'cdp_lugar' ),
 			'hierarchical'        => false,
-			'public'              => true,
+			'public'              => false,
 			'show_ui'             => true,
 			'show_in_menu'        => true,
 			'menu_position'       => 25,
 			'menu_icon'           => 'dashicons-portfolio',
 			'show_in_admin_bar'   => true,
-			'show_in_nav_menus'   => true,
+			'show_in_nav_menus'   => false,
 			'can_export'          => true,
 			'has_archive'         => false,
-			'exclude_from_search' => false,
-			'publicly_queryable'  => true,
+			'exclude_from_search' => true,
+			'publicly_queryable'  => false,
+			'query_var'           => false,
 			'show_in_rest'        => true,
 			'capability_type'     => 'post',
-			'rewrite'             => array(
-				'slug'       => 'proyectos',
-				'with_front' => false,
-			),
+			'rewrite'             => false,
 		);
 
 		register_post_type( 'cdp_proyecto', $args );
@@ -112,16 +110,15 @@ class CDP_Post_Types {
 			'cdp_linea_accion',
 			array( 'cdp_proyecto' ),
 			array(
-				'hierarchical'      => true,
-				'labels'            => $linea_labels,
-				'show_ui'           => true,
-				'show_admin_column' => true,
-				'show_in_rest'      => true,
-				'query_var'         => true,
-				'rewrite'           => array(
-					'slug'       => 'linea-accion',
-					'with_front' => false,
-				),
+				'hierarchical'       => true,
+				'labels'             => $linea_labels,
+				'public'             => false,
+				'publicly_queryable' => false,
+				'show_ui'            => true,
+				'show_admin_column'  => true,
+				'show_in_rest'       => true,
+				'query_var'          => false,
+				'rewrite'            => false,
 			)
 		);
 
@@ -144,16 +141,15 @@ class CDP_Post_Types {
 			'cdp_lugar',
 			array( 'cdp_proyecto' ),
 			array(
-				'hierarchical'      => true,
-				'labels'            => $lugar_labels,
-				'show_ui'           => true,
-				'show_admin_column' => true,
-				'show_in_rest'      => true,
-				'query_var'         => true,
-				'rewrite'           => array(
-					'slug'       => 'lugar-proyecto',
-					'with_front' => false,
-				),
+				'hierarchical'       => true,
+				'labels'             => $lugar_labels,
+				'public'             => false,
+				'publicly_queryable' => false,
+				'show_ui'            => true,
+				'show_admin_column'  => true,
+				'show_in_rest'       => true,
+				'query_var'          => false,
+				'rewrite'            => false,
 			)
 		);
 	}
@@ -251,10 +247,11 @@ class CDP_Post_Types {
 				break;
 
 			case 'cdp_temporalidad':
-				$inicio = (string) get_post_meta( $post_id, '_cdp_anio_inicio', true );
-				$fin    = (string) get_post_meta( $post_id, '_cdp_anio_fin', true );
-				if ( '' !== $inicio || '' !== $fin ) {
-					echo esc_html( trim( $inicio . ( '' !== $inicio && '' !== $fin ? ' – ' : '' ) . $fin ) );
+				$inicio  = (string) get_post_meta( $post_id, '_cdp_anio_inicio', true );
+				$fin     = (string) get_post_meta( $post_id, '_cdp_anio_fin', true );
+				$periodo = CDP_Security::format_periodo( $inicio, $fin );
+				if ( '' !== $periodo ) {
+					echo esc_html( $periodo );
 				} else {
 					echo '<span style="color:#94a3b8;">—</span>';
 				}

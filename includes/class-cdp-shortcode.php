@@ -66,7 +66,7 @@ class CDP_Shortcode {
 		$cover_height = 'custom' === $cover_mode ? ( (int) $settings['portada_altura'] ) . 'px' : 'auto';
 
 		$custom_css = sprintf(
-			':root { --cdp-primary: %1$s; --cdp-accent: %2$s; --cdp-bg: %3$s; --cdp-radius: %4$dpx; --cdp-title-size: %5$dpx; --cdp-title-weight: %6$s; --cdp-title-color: %7$s; --cdp-title-hover: %8$s; --cdp-cover-aspect: %9$s; --cdp-cover-height: %10$s; --cdp-cover-fit: %11$s; --cdp-cover-bg: %12$s; --cdp-ods-card-size: %13$dpx; --cdp-ods-modal-size: %14$dpx; --cdp-card-btn-bg: %15$s; --cdp-card-btn-hover-bg: %16$s; --cdp-card-btn-color: %17$s; --cdp-card-btn-icon-color: %18$s; --cdp-modal-btn-bg: %19$s; --cdp-modal-btn-color: %20$s; --cdp-modal-btn-icon-color: %21$s; }',
+			':root { --cdp-primary: %1$s; --cdp-accent: %2$s; --cdp-bg: %3$s; --cdp-radius: %4$dpx; --cdp-title-size: %5$dpx; --cdp-title-weight: %6$s; --cdp-title-color: %7$s; --cdp-title-hover: %8$s; --cdp-cover-aspect: %9$s; --cdp-cover-height: %10$s; --cdp-cover-fit: %11$s; --cdp-cover-bg: %12$s; --cdp-ods-card-size: %13$dpx; --cdp-ods-modal-size: %14$dpx; --cdp-modal-logo-height: %15$dpx; --cdp-card-btn-bg: %16$s; --cdp-card-btn-hover-bg: %17$s; --cdp-card-btn-color: %18$s; --cdp-card-btn-icon-color: %19$s; --cdp-modal-btn-bg: %20$s; --cdp-modal-btn-color: %21$s; --cdp-modal-btn-icon-color: %22$s; }',
 			esc_attr( (string) $settings['color_primario'] ),
 			esc_attr( (string) $settings['color_acento'] ),
 			esc_attr( (string) $settings['color_fondo'] ),
@@ -81,6 +81,7 @@ class CDP_Shortcode {
 			esc_attr( (string) $settings['portada_fondo'] ),
 			(int) $settings['ods_tamano_tarjeta'],
 			(int) $settings['ods_tamano_popup'],
+			(int) $settings['logo_altura_popup'],
 			esc_attr( (string) $settings['card_btn_bg'] ),
 			esc_attr( (string) $settings['card_btn_hover_bg'] ),
 			esc_attr( (string) $settings['card_btn_color'] ),
@@ -139,7 +140,7 @@ class CDP_Shortcode {
 					'coEjecutor'     => __( 'Co-ejecutor', 'cartera-proyectos' ),
 					'apoyo'          => __( 'Con el apoyo de', 'cartera-proyectos' ),
 					'auspicio'       => __( 'Con el auspicio de', 'cartera-proyectos' ),
-					'periodo'        => __( 'Temporalidad', 'cartera-proyectos' ),
+					'periodo'        => __( 'Periodo', 'cartera-proyectos' ),
 					'odsTitle'       => __( 'Objetivos de Desarrollo Sostenible (ODS) Vinculados', 'cartera-proyectos' ),
 					'description'    => __( 'Descripción del Proyecto', 'cartera-proyectos' ),
 				),
@@ -163,7 +164,7 @@ class CDP_Shortcode {
 
 		$atts = shortcode_atts(
 			array(
-				'columnas'        => '3',
+				'columnas'        => (string) ( $settings['columnas'] ?? 3 ),
 				'mostrar_filtros' => 'si',
 				'orden'           => 'DESC',
 				'por_pagina'      => (string) $settings['por_pagina'],
@@ -175,7 +176,7 @@ class CDP_Shortcode {
 			'cartera_proyectos'
 		);
 
-		$columnas        = in_array( (int) $atts['columnas'], array( 2, 3, 4 ), true ) ? (int) $atts['columnas'] : 3;
+		$columnas        = in_array( (int) $atts['columnas'], array( 1, 2, 3, 4 ), true ) ? (int) $atts['columnas'] : 3;
 		$mostrar_filtros = ! in_array( strtolower( (string) $atts['mostrar_filtros'] ), array( 'no', '0', 'false' ), true );
 		$orden           = CDP_Security::sanitize_order( (string) $atts['orden'] );
 		$por_pagina      = CDP_Security::sanitize_per_page( $atts['por_pagina'], (int) $settings['por_pagina'] );
@@ -483,11 +484,7 @@ class CDP_Shortcode {
 		$lugar_label = ( ! is_wp_error( $lugares ) && ! empty( $lugares ) ) ? $lugares[0]->name : '';
 
 		$is_finalizado = ( 'finalizado' === $meta['estado'] );
-		$periodo       = trim(
-			$meta['anio_inicio'] .
-			( '' !== $meta['anio_inicio'] && '' !== $meta['anio_fin'] ? ' – ' : '' ) .
-			$meta['anio_fin']
-		);
+		$periodo       = CDP_Security::format_periodo( $meta['anio_inicio'], $meta['anio_fin'] );
 
 		$excerpt = has_excerpt( $post_id )
 			? get_the_excerpt( $post_id )
@@ -557,13 +554,15 @@ class CDP_Shortcode {
 						</span>
 					<?php endif; ?>
 				</div>
-
-				<?php if ( $is_finalizado ) : ?>
-					<span class="cdp-badge-finalizado"><?php esc_html_e( 'FINALIZADO', 'cartera-proyectos' ); ?></span>
-				<?php endif; ?>
 			</div>
 
 			<div class="cdp-card__body">
+				<?php if ( $is_finalizado ) : ?>
+					<div class="cdp-card__status-row">
+						<span class="cdp-badge-finalizado"><?php esc_html_e( 'FINALIZADO', 'cartera-proyectos' ); ?></span>
+					</div>
+				<?php endif; ?>
+
 				<h3 class="cdp-card__title"><?php echo esc_html( get_the_title( $post_id ) ); ?></h3>
 
 				<?php if ( '' !== $excerpt ) : ?>
