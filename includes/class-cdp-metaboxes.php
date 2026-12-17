@@ -186,7 +186,7 @@ class CDP_Metaboxes {
 				'ajaxUrl'           => admin_url( 'admin-ajax.php' ),
 				'adminNonce'        => wp_create_nonce( 'cdp_admin_nonce' ),
 				'importingText'     => __( 'Importando datos de la página...', 'cartera-proyectos' ),
-				'importedText'      => __( '¡Datos importados correctamente! Revisa el título, descripción, extracto e imagen destacada.', 'cartera-proyectos' ),
+				'importedText'      => __( '¡Listo! Se importó título, descripción (solo texto) y enlace.', 'cartera-proyectos' ),
 				'selectPageFirst'   => __( 'Primero selecciona una página existente en el desplegable.', 'cartera-proyectos' ),
 				'importErrorText'   => __( 'No se pudieron importar los datos de la página.', 'cartera-proyectos' ),
 				'leafletCss'        => 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
@@ -233,6 +233,10 @@ class CDP_Metaboxes {
 			'anio_inicio'          => CDP_Security::sanitize_anio_inicio( (string) get_post_meta( $post_id, '_cdp_anio_inicio', true ) ),
 			'anio_fin'             => CDP_Security::sanitize_anio_fin( (string) get_post_meta( $post_id, '_cdp_anio_fin', true ) ),
 			'ods'                  => CDP_Security::sanitize_ods_list( get_post_meta( $post_id, '_cdp_ods', true ) ),
+			'alcance_nacional'     => ! empty( get_post_meta( $post_id, '_cdp_alcance_nacional', true ) ) ? 1 : 0,
+			'pais_nombre'          => '' !== trim( (string) get_post_meta( $post_id, '_cdp_pais_nombre', true ) )
+				? sanitize_text_field( (string) get_post_meta( $post_id, '_cdp_pais_nombre', true ) )
+				: __( 'Perú', 'cartera-proyectos' ),
 			'puntos_mapa'          => CDP_Security::sanitize_map_points( get_post_meta( $post_id, '_cdp_puntos_mapa', true ) ),
 			'galeria'              => CDP_Security::sanitize_image_urls( get_post_meta( $post_id, '_cdp_galeria', true ) ),
 		);
@@ -519,6 +523,27 @@ class CDP_Metaboxes {
 
 			<!-- Pestaña 4: Puntos de Intervención Manuales en el Mapa del Perú -->
 			<div class="cdp-tab-panel" role="tabpanel" data-cdp-panel="mapa" data-cdp-map-points-wrap>
+				<div class="cdp-national-box">
+					<label for="cdp_alcance_nacional">
+						<input
+							type="checkbox"
+							id="cdp_alcance_nacional"
+							name="cdp_alcance_nacional"
+							value="1"
+							<?php checked( ! empty( $meta['alcance_nacional'] ) ); ?>
+						/>
+						<?php esc_html_e( 'Alcance Nacional (mostrar todo el país en el mapa)', 'cartera-proyectos' ); ?>
+					</label>
+					<input
+						type="text"
+						id="cdp_pais_nombre"
+						name="cdp_pais_nombre"
+						class="cdp-input"
+						value="<?php echo esc_attr( (string) $meta['pais_nombre'] ); ?>"
+						placeholder="<?php esc_attr_e( 'Ej. Perú', 'cartera-proyectos' ); ?>"
+					/>
+				</div>
+
 				<div class="cdp-ods-toolbar">
 					<p class="cdp-ods-summary">
 						<?php esc_html_e( 'Haz clic directamente sobre el mapa del Perú para marcar uno o varios puntos exactos de intervención de este proyecto (o agrégalos manualmente). Si no agregas puntos aquí, el mapa usará los términos de Lugares / Territorios.', 'cartera-proyectos' ); ?>
@@ -667,7 +692,18 @@ class CDP_Metaboxes {
 			update_post_meta( $post_id, $meta_key, CDP_Security::sanitize_logo_items( $items ) );
 		}
 
-		// Guardar puntos manuales de intervención en el mapa.
+		// Guardar alcance nacional y puntos manuales de intervención en el mapa.
+		$alcance_nacional = ! empty( $_POST['cdp_alcance_nacional'] ) ? 1 : 0;
+		update_post_meta( $post_id, '_cdp_alcance_nacional', $alcance_nacional );
+
+		$pais_nombre = isset( $_POST['cdp_pais_nombre'] )
+			? sanitize_text_field( (string) wp_unslash( $_POST['cdp_pais_nombre'] ) )
+			: __( 'Perú', 'cartera-proyectos' );
+		if ( '' === $pais_nombre ) {
+			$pais_nombre = __( 'Perú', 'cartera-proyectos' );
+		}
+		update_post_meta( $post_id, '_cdp_pais_nombre', $pais_nombre );
+
 		$p_nombres = isset( $_POST['cdp_point_nombre'] ) && is_array( $_POST['cdp_point_nombre'] )
 			? array_map( 'sanitize_text_field', wp_unslash( $_POST['cdp_point_nombre'] ) )
 			: array();

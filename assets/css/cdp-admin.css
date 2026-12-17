@@ -445,6 +445,151 @@
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.cdp-settings-grid--4 {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* Diseño compacto por pestañas para Ajustes */
+.cdp-admin-hero--compact {
+	padding: 18px 24px;
+	margin-bottom: 16px;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px 20px;
+}
+
+.cdp-admin-hero--compact h1 {
+	font-size: 21px;
+	margin: 0;
+}
+
+.cdp-admin-hero--compact p {
+	font-size: 13.5px;
+	max-width: 460px;
+}
+
+.cdp-settings-shell {
+	background: #ffffff;
+	border: 1px solid #e2e8f0;
+	border-radius: 14px;
+	overflow: hidden;
+	box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+}
+
+.cdp-settings-tabs-bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	padding: 10px 16px 0;
+	background: #f8fafc;
+	border-bottom: 1px solid #e2e8f0;
+}
+
+.cdp-stab-btn {
+	appearance: none;
+	border: 1px solid transparent;
+	border-bottom: none;
+	background: transparent;
+	color: #475569;
+	font-size: 13px;
+	font-weight: 600;
+	padding: 9px 14px;
+	border-radius: 8px 8px 0 0;
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: -1px;
+}
+
+.cdp-stab-btn:hover {
+	color: #0f4c5c;
+	background: rgba(15, 76, 92, 0.05);
+}
+
+.cdp-stab-btn.is-active {
+	background: #ffffff;
+	color: #0f4c5c;
+	border-color: #e2e8f0;
+}
+
+.cdp-stab-panel {
+	display: none;
+	padding: 18px 22px;
+}
+
+.cdp-stab-panel.is-active {
+	display: block;
+}
+
+.cdp-compact-section {
+	margin-bottom: 18px;
+	padding-bottom: 16px;
+	border-bottom: 1px solid #f1f5f9;
+}
+
+.cdp-compact-section:last-child {
+	margin-bottom: 0;
+	padding-bottom: 0;
+	border-bottom: none;
+}
+
+.cdp-compact-section h3 {
+	margin: 0 0 12px;
+	font-size: 13.5px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: #0f4c5c;
+}
+
+.cdp-ods-icons-manager--3 {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.cdp-settings-footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 14px 22px;
+	background: #f8fafc;
+	border-top: 1px solid #e2e8f0;
+}
+
+.cdp-settings-footer__hint {
+	font-size: 12.5px;
+	color: #64748b;
+}
+
+.cdp-national-box {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 12px;
+	margin-bottom: 12px;
+	background: #f0f9ff;
+	border: 1px solid #bae6fd;
+	border-radius: 8px;
+}
+
+.cdp-national-box label {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-weight: 600;
+	color: #0f4c5c;
+	cursor: pointer;
+}
+
+.cdp-national-box input[type="text"] {
+	max-width: 180px;
+}
+
 .cdp-setting-item--full {
 	margin-top: 16px;
 }
@@ -929,7 +1074,9 @@
 	.cdp-field-grid,
 	.cdp-settings-grid,
 	.cdp-settings-grid--3,
+	.cdp-settings-grid--4,
 	.cdp-ods-icons-manager,
+	.cdp-ods-icons-manager--3,
 	.cdp-benefits-grid {
 		grid-template-columns: 1fr;
 	}

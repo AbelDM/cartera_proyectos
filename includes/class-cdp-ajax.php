@@ -290,6 +290,8 @@ class CDP_Ajax {
 					'periodo'              => $periodo,
 					'url_externa'          => $resolved_url,
 					'comportamiento_boton' => $meta['comportamiento_boton'],
+					'alcance_nacional'     => ! empty( $meta['alcance_nacional'] ),
+					'pais_nombre'          => (string) ( $meta['pais_nombre'] ?? __( 'Perú', 'cartera-proyectos' ) ),
 					'puntos'               => $puntos,
 				);
 			}
@@ -331,30 +333,21 @@ class CDP_Ajax {
 		}
 
 		$raw_content = (string) $page->post_content;
-		$rendered    = wp_kses_post( apply_filters( 'the_content', $raw_content ) );
-		$plain_text  = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $rendered ) ) ?? '' );
-
-		$excerpt = has_excerpt( $page->ID )
-			? get_the_excerpt( $page->ID )
-			: wp_trim_words( $plain_text, 28, '...' );
-
-		// Si el contenido original contiene shortcodes complejos de maquetadores, entregar párrafos limpios.
-		$clean_content = str_contains( $raw_content, '[vc_' ) || str_contains( $raw_content, '[et_pb_' )
-			? wpautop( esc_html( $plain_text ) )
-			: wp_kses_post( $raw_content );
-
-		$thumb_id  = (int) get_post_thumbnail_id( $page->ID );
-		$thumb_url = $thumb_id > 0 ? (string) get_the_post_thumbnail_url( $page->ID, 'medium' ) : '';
+		$rendered    = apply_filters( 'the_content', $raw_content );
+		// Convertir saltos de párrafo y bloque en saltos de línea limpios, luego extraer SOLO texto plano.
+		$with_breaks = preg_replace( '#<\s*(/p|/div|/h[1-6]|br\s*/?|/li)\s*>#i', "\n\n", (string) $rendered );
+		$plain_only  = wp_strip_all_tags( (string) $with_breaks, false );
+		$plain_only  = html_entity_decode( $plain_only, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$plain_only  = preg_replace( "/[ \t]+/", ' ', $plain_only );
+		$plain_only  = preg_replace( "/\n{3,}/", "\n\n", (string) $plain_only );
+		$plain_only  = trim( (string) $plain_only );
 
 		wp_send_json_success(
 			array(
-				'id'            => $page->ID,
-				'title'         => get_the_title( $page->ID ),
-				'content'       => $clean_content,
-				'excerpt'       => $excerpt,
-				'url'           => esc_url_raw( (string) get_permalink( $page->ID ) ),
-				'thumbnail_id'  => $thumb_id,
-				'thumbnail_url' => esc_url_raw( $thumb_url ),
+				'id'          => $page->ID,
+				'title'       => get_the_title( $page->ID ),
+				'description' => $plain_only,
+				'url'         => esc_url_raw( (string) get_permalink( $page->ID ) ),
 			)
 		);
 	}

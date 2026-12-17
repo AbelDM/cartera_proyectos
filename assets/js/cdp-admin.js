@@ -171,7 +171,7 @@
 
 				const data = payload.data;
 
-				// 1. Editor de bloques (Gutenberg)
+				// 1. Editor de bloques (Gutenberg): solo título y descripción en texto plano.
 				if (window.wp && window.wp.data && window.wp.data.dispatch) {
 					const editorDispatch = window.wp.data.dispatch('core/editor');
 					if (editorDispatch && typeof editorDispatch.editPost === 'function') {
@@ -179,14 +179,8 @@
 						if (data.title) {
 							edits.title = data.title;
 						}
-						if (data.content) {
-							edits.content = data.content;
-						}
-						if (data.excerpt) {
-							edits.excerpt = data.excerpt;
-						}
-						if (data.thumbnail_id && data.thumbnail_id > 0) {
-							edits.featured_media = data.thumbnail_id;
+						if (data.description) {
+							edits.content = data.description;
 						}
 						editorDispatch.editPost(edits);
 					}
@@ -198,27 +192,24 @@
 					classicTitle.value = data.title;
 					classicTitle.dispatchEvent(new Event('input', { bubbles: true }));
 				}
-				const classicExcerpt = document.getElementById('excerpt');
-				if (classicExcerpt && data.excerpt) {
-					classicExcerpt.value = data.excerpt;
-				}
-				if (data.content) {
+				if (data.description) {
 					if (window.tinymce && window.tinymce.get('content')) {
-						window.tinymce.get('content').setContent(data.content);
+						window.tinymce.get('content').setContent(data.description.replace(/\n\n/g, '<br><br>'));
 					} else {
 						const classicContent = document.getElementById('content');
 						if (classicContent) {
-							classicContent.value = data.content;
+							classicContent.value = data.description;
 						}
 					}
 				}
 
-				if (urlInput && data.url && !urlInput.value.trim()) {
+				if (urlInput && data.url) {
 					urlInput.value = data.url;
+					urlInput.dispatchEvent(new Event('input', { bubbles: true }));
 				}
 
 				showStatus(
-					l10n.importedText || '¡Datos importados correctamente!',
+					l10n.importedText || '¡Listo! Se importó título, descripción (solo texto) y enlace.',
 					false
 				);
 			} catch (error) {
@@ -487,7 +478,7 @@
 	}
 
 	/**
-	 * Actualiza el código HEX mostrado junto a los selectores de color en Ajustes.
+	 * Actualiza el código HEX mostrado junto a los selectores de color y gestiona pestañas en Ajustes.
 	 */
 	function initSettingsPage() {
 		document.querySelectorAll('.cdp-color-row input[type="color"]').forEach((input) => {
@@ -498,6 +489,25 @@
 				}
 			});
 		});
+
+		const settingsShell = document.querySelector('[data-cdp-settings-tabs]');
+		if (settingsShell) {
+			const tabBtns = settingsShell.querySelectorAll('[data-cdp-stab]');
+			const panels = settingsShell.querySelectorAll('[data-cdp-spanel]');
+			tabBtns.forEach((btn) => {
+				btn.addEventListener('click', () => {
+					const target = btn.dataset.cdpStab;
+					tabBtns.forEach((item) => {
+						const active = item === btn;
+						item.classList.toggle('is-active', active);
+						item.setAttribute('aria-selected', active ? 'true' : 'false');
+					});
+					panels.forEach((panel) => {
+						panel.classList.toggle('is-active', panel.dataset.cdpSpanel === target);
+					});
+				});
+			});
+		}
 	}
 
 	/**

@@ -195,53 +195,147 @@
 		let currentMapProjects = [];
 		let selectedMapProjectId = null;
 
+		// Contorno simplificado del territorio del Perú para proyectos de alcance nacional.
+		const PERU_POLYGON = [
+			[-0.03, -75.25],
+			[-1.20, -74.50],
+			[-2.20, -72.80],
+			[-2.75, -70.60],
+			[-4.22, -69.95],
+			[-5.10, -72.80],
+			[-7.10, -73.85],
+			[-9.40, -70.60],
+			[-10.95, -69.57],
+			[-12.50, -68.67],
+			[-14.60, -69.10],
+			[-16.10, -69.10],
+			[-17.50, -69.47],
+			[-18.35, -70.38],
+			[-17.20, -71.85],
+			[-16.30, -73.60],
+			[-15.20, -75.35],
+			[-13.85, -76.40],
+			[-12.05, -77.15],
+			[-10.10, -78.15],
+			[-8.10, -79.10],
+			[-6.80, -80.00],
+			[-5.10, -81.15],
+			[-4.65, -81.33],
+			[-3.40, -80.32],
+			[-4.05, -80.10],
+			[-4.55, -79.20],
+			[-4.95, -78.95],
+			[-3.10, -77.80],
+			[-1.40, -75.70],
+		];
+
+		function buildMapPopupAction(project) {
+			if (project.url_externa) {
+				return (
+					'<a href="' +
+					escapeHtml(project.url_externa) +
+					'" target="_blank" rel="noopener noreferrer" class="cdp-map-project-btn">VER PROYECTO</a>'
+				);
+			}
+			return (
+				'<button type="button" class="cdp-map-project-btn" data-cdp-open-modal="' +
+				escapeHtml(project.id) +
+				'">VER PROYECTO</button>'
+			);
+		}
+
 		function plotProjectPointsOnMap(project) {
 			if (!mapInstance || !mapMarkersLayer || !window.L) {
 				return;
 			}
 			mapMarkersLayer.clearLayers();
 
-			if (!project || !Array.isArray(project.puntos) || project.puntos.length === 0) {
+			const hasPoints = project && Array.isArray(project.puntos) && project.puntos.length > 0;
+			const isNational = Boolean(project && project.alcance_nacional);
+
+			if (!project || (!hasPoints && !isNational)) {
 				mapInstance.flyTo([-9.19, -75.0152], 5, { duration: 0.6 });
 				return;
 			}
 
 			const bounds = [];
-			const btnLabel = cardBtnCfg.text || 'VISTA RÁPIDA';
+			const actionBtnHtml = buildMapPopupAction(project);
 
-			project.puntos.forEach((pt, idx) => {
-				const icon = window.L.divIcon({
+			if (isNational) {
+				const countryName = project.pais_nombre || 'Perú';
+				const primaryColor =
+					getComputedStyle(document.documentElement).getPropertyValue('--cdp-primary').trim() || '#0f4c5c';
+
+				const polygon = window.L.polygon(PERU_POLYGON, {
+					color: primaryColor,
+					weight: 2.5,
+					fillColor: primaryColor,
+					fillOpacity: 0.16,
+				}).addTo(mapMarkersLayer);
+
+				const nationalPopup =
+					'<div class="cdp-leaflet-popup">' +
+					'<strong>' +
+					escapeHtml(countryName) +
+					' — Alcance Nacional</strong>' +
+					'<p>' +
+					escapeHtml(project.titulo) +
+					'</p>' +
+					actionBtnHtml +
+					'</div>';
+
+				polygon.bindPopup(nationalPopup);
+
+				const countryIcon = window.L.divIcon({
 					className: 'cdp-leaflet-pin-wrap',
-					html: '<div class="cdp-map-marker is-active">' + escapeHtml(idx + 1) + '</div>',
+					html: '<div class="cdp-map-marker is-active">&#127758;</div>',
 					iconSize: [34, 34],
 					iconAnchor: [17, 17],
 				});
 
-				const popupHtml =
-					'<div class="cdp-leaflet-popup">' +
-					'<strong>' +
-					escapeHtml(pt.nombre) +
-					'</strong>' +
-					(pt.nota ? '<p>' + escapeHtml(pt.nota) + '</p>' : '') +
-					'<button type="button" class="cdp-map-project-btn" data-cdp-open-modal="' +
-					escapeHtml(project.id) +
-					'">' +
-					escapeHtml(btnLabel) +
-					'</button>' +
-					'</div>';
-
-				const marker = window.L.marker([pt.lat, pt.lng], { icon: icon }).addTo(mapMarkersLayer);
-				marker.bindTooltip(escapeHtml(pt.nombre), {
+				const centerMarker = window.L.marker([-9.19, -75.0152], { icon: countryIcon }).addTo(mapMarkersLayer);
+				centerMarker.bindTooltip(escapeHtml(countryName) + ' (Alcance Nacional)', {
 					direction: 'top',
 					offset: [0, -14],
 				});
-				marker.bindPopup(popupHtml);
-				bounds.push([pt.lat, pt.lng]);
-			});
+				centerMarker.bindPopup(nationalPopup);
+
+				PERU_POLYGON.forEach((coord) => bounds.push(coord));
+			}
+
+			if (hasPoints) {
+				project.puntos.forEach((pt, idx) => {
+					const icon = window.L.divIcon({
+						className: 'cdp-leaflet-pin-wrap',
+						html: '<div class="cdp-map-marker is-active">' + escapeHtml(idx + 1) + '</div>',
+						iconSize: [34, 34],
+						iconAnchor: [17, 17],
+					});
+
+					const popupHtml =
+						'<div class="cdp-leaflet-popup">' +
+						'<strong>' +
+						escapeHtml(pt.nombre) +
+						'</strong>' +
+						(pt.nota ? '<p>' + escapeHtml(pt.nota) + '</p>' : '') +
+						actionBtnHtml +
+						'</div>';
+
+					const marker = window.L.marker([pt.lat, pt.lng], { icon: icon }).addTo(mapMarkersLayer);
+					marker.bindTooltip(escapeHtml(pt.nombre), {
+						direction: 'top',
+						offset: [0, -14],
+					});
+					marker.bindPopup(popupHtml);
+					bounds.push([pt.lat, pt.lng]);
+				});
+			}
 
 			window.setTimeout(() => {
 				mapInstance.invalidateSize();
-				if (bounds.length === 1) {
+				if (isNational) {
+					mapInstance.fitBounds(PERU_POLYGON, { padding: [24, 24], maxZoom: 6 });
+				} else if (bounds.length === 1) {
 					mapInstance.flyTo(bounds[0], 12, { duration: 0.7 });
 				} else if (bounds.length > 1) {
 					mapInstance.fitBounds(bounds, { padding: [45, 45], maxZoom: 13 });
@@ -268,10 +362,19 @@
 				.map((proj) => {
 					const isSelected = selectedMapProjectId === proj.id;
 					const ptsCount = Array.isArray(proj.puntos) ? proj.puntos.length : 0;
-					const ptsBadge =
-						ptsCount > 0
-							? ptsCount + (ptsCount === 1 ? ' punto' : ' puntos')
-							: i18n.mapNoPoints || 'Sin puntos asignados';
+					let ptsBadge = i18n.mapNoPoints || 'Sin lugares asignados';
+					if (proj.alcance_nacional && ptsCount > 0) {
+						ptsBadge =
+							(proj.pais_nombre || 'Perú') +
+							' · ' +
+							ptsCount +
+							(ptsCount === 1 ? ' lugar de intervención' : ' lugares de intervención');
+					} else if (proj.alcance_nacional) {
+						ptsBadge = 'Alcance Nacional (' + (proj.pais_nombre || 'Perú') + ')';
+					} else if (ptsCount > 0) {
+						ptsBadge = ptsCount + (ptsCount === 1 ? ' lugar de intervención' : ' lugares de intervención');
+					}
+
 					const useExternal = proj.comportamiento_boton === 'url' && proj.url_externa;
 					const actionHtml = useExternal
 						? '<a href="' +
@@ -316,7 +419,7 @@
 				escapeHtml(i18n.mapPlacesTitle || 'Proyectos en el mapa') +
 				'</h3>' +
 				'<p class="cdp-map-sidebar__hint">' +
-				escapeHtml(i18n.mapSidebarHint || 'Selecciona un proyecto para ver sus puntos de intervención en el mapa.') +
+				escapeHtml(i18n.mapSidebarHint || 'Selecciona un proyecto para ver sus lugares de intervención en el mapa.') +
 				'</p>' +
 				'<div class="cdp-map-project-list">' +
 				itemsHtml +

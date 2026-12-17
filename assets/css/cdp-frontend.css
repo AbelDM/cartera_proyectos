@@ -801,11 +801,14 @@
 }
 
 .cdp-map-project-item img {
-	width: 64px;
-	height: 54px;
-	object-fit: cover;
-	border-radius: 7px;
+	width: 84px;
+	height: 64px;
+	object-fit: var(--cdp-cover-fit);
+	background: var(--cdp-cover-bg);
+	border: 1px solid var(--cdp-border);
+	border-radius: 8px;
 	flex-shrink: 0;
+	display: block;
 }
 
 .cdp-map-project-info {
@@ -1012,14 +1015,17 @@
 .cdp-modal__hero {
 	position: relative;
 	width: 100%;
-	background: transparent;
+	aspect-ratio: var(--cdp-cover-aspect);
+	height: var(--cdp-cover-height);
+	background: var(--cdp-cover-bg);
 	overflow: hidden;
 	display: block;
 }
 
 .cdp-modal__hero img {
 	width: 100%;
-	height: auto;
+	height: 100%;
+	object-fit: var(--cdp-cover-fit);
 	display: block;
 }
 

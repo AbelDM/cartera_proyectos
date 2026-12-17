@@ -62,7 +62,7 @@ class CDP_Shortcode {
 		wp_enqueue_style( 'cdp-frontend-css' );
 
 		$cover_mode   = (string) $settings['portada_proporcion'];
-		$cover_aspect = in_array( $cover_mode, array( '16/10', '16/9', '4/3', '1/1' ), true ) ? $cover_mode : 'auto';
+		$cover_aspect = in_array( $cover_mode, array( '16/10', '16/9', '4/3', '1/1', '3/4' ), true ) ? $cover_mode : 'auto';
 		$cover_height = 'custom' === $cover_mode ? ( (int) $settings['portada_altura'] ) . 'px' : 'auto';
 
 		$custom_css = sprintf(
@@ -167,7 +167,7 @@ class CDP_Shortcode {
 
 		$atts = shortcode_atts(
 			array(
-				'columnas'        => (string) ( $settings['columnas'] ?? 3 ),
+				'columnas'        => (string) ( $settings['columnas'] ?? 2 ),
 				'mostrar_filtros' => 'si',
 				'orden'           => 'DESC',
 				'por_pagina'      => (string) $settings['por_pagina'],
@@ -179,7 +179,7 @@ class CDP_Shortcode {
 			'cartera_proyectos'
 		);
 
-		$columnas        = in_array( (int) $atts['columnas'], array( 1, 2, 3, 4 ), true ) ? (int) $atts['columnas'] : 3;
+		$columnas        = in_array( (int) $atts['columnas'], array( 1, 2, 3, 4 ), true ) ? (int) $atts['columnas'] : 2;
 		$mostrar_filtros = ! in_array( strtolower( (string) $atts['mostrar_filtros'] ), array( 'no', '0', 'false' ), true );
 		$orden           = CDP_Security::sanitize_order( (string) $atts['orden'] );
 		$por_pagina      = CDP_Security::sanitize_per_page( $atts['por_pagina'], (int) $settings['por_pagina'] );
