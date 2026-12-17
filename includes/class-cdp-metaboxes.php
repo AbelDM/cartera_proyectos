@@ -181,6 +181,8 @@ class CDP_Metaboxes {
 				'mediaTitleLogos'   => __( 'Seleccionar logo(s) institucional(es)', 'cartera-proyectos' ),
 				'mediaBtnLogos'     => __( 'Agregar logo(s)', 'cartera-proyectos' ),
 				'removeLabel'       => __( 'Quitar', 'cartera-proyectos' ),
+				'leafletCss'        => 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
+				'leafletJs'         => 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
 			)
 		);
 	}
@@ -210,6 +212,7 @@ class CDP_Metaboxes {
 	public static function get_project_meta( int $post_id ): array {
 		return array(
 			'estado'               => CDP_Security::sanitize_estado( (string) get_post_meta( $post_id, '_cdp_estado', true ) ),
+			'pagina_relacionada'   => absint( get_post_meta( $post_id, '_cdp_pagina_relacionada', true ) ),
 			'url_externa'          => esc_url_raw( (string) get_post_meta( $post_id, '_cdp_url_externa', true ) ),
 			'comportamiento_boton' => CDP_Security::sanitize_comportamiento( (string) get_post_meta( $post_id, '_cdp_comportamiento_boton', true ) ),
 			'ejecutor'             => sanitize_text_field( (string) get_post_meta( $post_id, '_cdp_ejecutor', true ) ),
@@ -222,7 +225,27 @@ class CDP_Metaboxes {
 			'anio_inicio'          => CDP_Security::sanitize_anio_inicio( (string) get_post_meta( $post_id, '_cdp_anio_inicio', true ) ),
 			'anio_fin'             => CDP_Security::sanitize_anio_fin( (string) get_post_meta( $post_id, '_cdp_anio_fin', true ) ),
 			'ods'                  => CDP_Security::sanitize_ods_list( get_post_meta( $post_id, '_cdp_ods', true ) ),
+			'puntos_mapa'          => CDP_Security::sanitize_map_points( get_post_meta( $post_id, '_cdp_puntos_mapa', true ) ),
 		);
+	}
+
+	/**
+	 * Resuelve la URL efectiva del proyecto: prioriza la página interna seleccionada
+	 * y, si no existe, utiliza la URL manual.
+	 *
+	 * @param array<string, mixed> $meta Metadatos del proyecto.
+	 * @return string
+	 */
+	public static function resolve_project_url( array $meta ): string {
+		$page_id = absint( $meta['pagina_relacionada'] ?? 0 );
+		if ( $page_id > 0 && 'publish' === get_post_status( $page_id ) ) {
+			$permalink = get_permalink( $page_id );
+			if ( is_string( $permalink ) && '' !== $permalink ) {
+				return esc_url_raw( $permalink );
+			}
+		}
+
+		return esc_url_raw( (string) ( $meta['url_externa'] ?? '' ) );
 	}
 
 	/**
@@ -251,6 +274,11 @@ class CDP_Metaboxes {
 					<span class="dashicons dashicons-admin-site-alt3" aria-hidden="true"></span>
 					<?php esc_html_e( 'ODS Vinculadas', 'cartera-proyectos' ); ?>
 					<span class="cdp-tab-counter" data-cdp-ods-counter><?php echo esc_html( (string) count( $meta['ods'] ) ); ?></span>
+				</button>
+				<button type="button" class="cdp-tab-btn" role="tab" aria-selected="false" data-cdp-tab="mapa">
+					<span class="dashicons dashicons-location-alt" aria-hidden="true"></span>
+					<?php esc_html_e( 'Puntos en Mapa', 'cartera-proyectos' ); ?>
+					<span class="cdp-tab-counter" data-cdp-points-counter><?php echo esc_html( (string) count( $meta['puntos_mapa'] ) ); ?></span>
 				</button>
 			</div>
 
@@ -288,21 +316,49 @@ class CDP_Metaboxes {
 					</div>
 				</div>
 
-				<div class="cdp-field cdp-field--full">
-					<label for="cdp_url_externa"><?php esc_html_e( 'URL Personalizable ("Ver más")', 'cartera-proyectos' ); ?></label>
-					<input
-						type="url"
-						id="cdp_url_externa"
-						name="cdp_url_externa"
-						class="cdp-input"
-						value="<?php echo esc_url( $meta['url_externa'] ); ?>"
-						placeholder="https://ejemplo.org/proyecto-detalle"
-						data-cdp-url-input
-					/>
-					<p class="cdp-field-help">
-						<?php esc_html_e( 'Enlace opcional hacia una landing page externa, informe, nota de prensa o micrositio específico.', 'cartera-proyectos' ); ?>
-					</p>
-					<p class="cdp-field-warning" data-cdp-url-warning hidden></p>
+				<?php
+				$wp_pages = get_pages(
+					array(
+						'post_status' => 'publish',
+						'sort_column' => 'post_title',
+						'sort_order'  => 'ASC',
+					)
+				);
+				?>
+				<div class="cdp-field-grid">
+					<div class="cdp-field">
+						<label for="cdp_pagina_relacionada"><?php esc_html_e( 'Página existente del proyecto (opcional)', 'cartera-proyectos' ); ?></label>
+						<select id="cdp_pagina_relacionada" name="cdp_pagina_relacionada" class="cdp-input" data-cdp-page-select>
+							<option value="0"><?php esc_html_e( '— Ninguna (usar URL manual) —', 'cartera-proyectos' ); ?></option>
+							<?php if ( is_array( $wp_pages ) ) : ?>
+								<?php foreach ( $wp_pages as $wp_page ) : ?>
+									<option value="<?php echo esc_attr( (string) $wp_page->ID ); ?>" <?php selected( (int) $meta['pagina_relacionada'], (int) $wp_page->ID ); ?>>
+										<?php echo esc_html( $wp_page->post_title ); ?>
+									</option>
+								<?php endforeach; ?>
+							<?php endif; ?>
+						</select>
+						<p class="cdp-field-help">
+							<?php esc_html_e( 'Selecciona una página ya creada en tu WordPress para enlazarla automáticamente al proyecto.', 'cartera-proyectos' ); ?>
+						</p>
+					</div>
+
+					<div class="cdp-field">
+						<label for="cdp_url_externa"><?php esc_html_e( 'URL Manual ("Ver más")', 'cartera-proyectos' ); ?></label>
+						<input
+							type="url"
+							id="cdp_url_externa"
+							name="cdp_url_externa"
+							class="cdp-input"
+							value="<?php echo esc_url( $meta['url_externa'] ); ?>"
+							placeholder="https://ejemplo.org/proyecto-detalle"
+							data-cdp-url-input
+						/>
+						<p class="cdp-field-help">
+							<?php esc_html_e( 'Se utiliza si no seleccionaste una página existente (landing externa, informe o micrositio).', 'cartera-proyectos' ); ?>
+						</p>
+						<p class="cdp-field-warning" data-cdp-url-warning hidden></p>
+					</div>
 				</div>
 			</div>
 
@@ -425,6 +481,32 @@ class CDP_Metaboxes {
 					<?php endforeach; ?>
 				</div>
 			</div>
+
+			<!-- Pestaña 4: Puntos de Intervención Manuales en el Mapa del Perú -->
+			<div class="cdp-tab-panel" role="tabpanel" data-cdp-panel="mapa" data-cdp-map-points-wrap>
+				<div class="cdp-ods-toolbar">
+					<p class="cdp-ods-summary">
+						<?php esc_html_e( 'Haz clic directamente sobre el mapa del Perú para marcar uno o varios puntos exactos de intervención de este proyecto (o agrégalos manualmente). Si no agregas puntos aquí, el mapa usará los términos de Lugares / Territorios.', 'cartera-proyectos' ); ?>
+					</p>
+					<button type="button" class="button button-secondary" data-cdp-add-point>
+						<?php esc_html_e( '+ Agregar punto manual', 'cartera-proyectos' ); ?>
+					</button>
+				</div>
+
+				<div class="cdp-admin-map-canvas" data-cdp-admin-map></div>
+
+				<div class="cdp-points-list" data-cdp-points-list>
+					<?php foreach ( $meta['puntos_mapa'] as $point ) : ?>
+						<div class="cdp-point-row" data-cdp-point-item>
+							<input type="text" name="cdp_point_nombre[]" value="<?php echo esc_attr( $point['nombre'] ); ?>" placeholder="<?php esc_attr_e( 'Nombre del lugar / comunidad', 'cartera-proyectos' ); ?>" class="cdp-input" />
+							<input type="text" name="cdp_point_lat[]" value="<?php echo esc_attr( (string) $point['lat'] ); ?>" placeholder="Lat (ej. -3.7491)" class="cdp-input" data-cdp-point-lat />
+							<input type="text" name="cdp_point_lng[]" value="<?php echo esc_attr( (string) $point['lng'] ); ?>" placeholder="Lng (ej. -73.2538)" class="cdp-input" data-cdp-point-lng />
+							<input type="text" name="cdp_point_nota[]" value="<?php echo esc_attr( $point['nota'] ); ?>" placeholder="<?php esc_attr_e( 'Nota opcional (sede, escuela...)', 'cartera-proyectos' ); ?>" class="cdp-input" />
+							<button type="button" class="button button-link-delete" data-cdp-remove-point>&times;</button>
+						</div>
+					<?php endforeach; ?>
+				</div>
+			</div>
 		</div>
 		<?php
 	}
@@ -475,6 +557,11 @@ class CDP_Metaboxes {
 			? CDP_Security::sanitize_comportamiento( (string) wp_unslash( $_POST['cdp_comportamiento_boton'] ) )
 			: 'modal';
 		update_post_meta( $post_id, '_cdp_comportamiento_boton', $comportamiento );
+
+		$pagina_relacionada = isset( $_POST['cdp_pagina_relacionada'] )
+			? absint( $_POST['cdp_pagina_relacionada'] )
+			: 0;
+		update_post_meta( $post_id, '_cdp_pagina_relacionada', $pagina_relacionada );
 
 		$url_externa = isset( $_POST['cdp_url_externa'] )
 			? esc_url_raw( trim( (string) wp_unslash( $_POST['cdp_url_externa'] ) ) )
@@ -544,6 +631,32 @@ class CDP_Metaboxes {
 
 			update_post_meta( $post_id, $meta_key, CDP_Security::sanitize_logo_items( $items ) );
 		}
+
+		// Guardar puntos manuales de intervención en el mapa.
+		$p_nombres = isset( $_POST['cdp_point_nombre'] ) && is_array( $_POST['cdp_point_nombre'] )
+			? array_map( 'sanitize_text_field', wp_unslash( $_POST['cdp_point_nombre'] ) )
+			: array();
+		$p_lats    = isset( $_POST['cdp_point_lat'] ) && is_array( $_POST['cdp_point_lat'] )
+			? array_map( 'sanitize_text_field', wp_unslash( $_POST['cdp_point_lat'] ) )
+			: array();
+		$p_lngs    = isset( $_POST['cdp_point_lng'] ) && is_array( $_POST['cdp_point_lng'] )
+			? array_map( 'sanitize_text_field', wp_unslash( $_POST['cdp_point_lng'] ) )
+			: array();
+		$p_notas   = isset( $_POST['cdp_point_nota'] ) && is_array( $_POST['cdp_point_nota'] )
+			? array_map( 'sanitize_text_field', wp_unslash( $_POST['cdp_point_nota'] ) )
+			: array();
+
+		$raw_points = array();
+		$count_pts  = max( count( $p_nombres ), count( $p_lats ), count( $p_lngs ) );
+		for ( $i = 0; $i < $count_pts; $i++ ) {
+			$raw_points[] = array(
+				'nombre' => $p_nombres[ $i ] ?? '',
+				'lat'    => $p_lats[ $i ] ?? '',
+				'lng'    => $p_lngs[ $i ] ?? '',
+				'nota'   => $p_notas[ $i ] ?? '',
+			);
+		}
+		update_post_meta( $post_id, '_cdp_puntos_mapa', CDP_Security::sanitize_map_points( $raw_points ) );
 	}
 
 	/**

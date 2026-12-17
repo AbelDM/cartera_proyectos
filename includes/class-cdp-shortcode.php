@@ -66,7 +66,7 @@ class CDP_Shortcode {
 		$cover_height = 'custom' === $cover_mode ? ( (int) $settings['portada_altura'] ) . 'px' : 'auto';
 
 		$custom_css = sprintf(
-			':root { --cdp-primary: %1$s; --cdp-accent: %2$s; --cdp-bg: %3$s; --cdp-radius: %4$dpx; --cdp-title-size: %5$dpx; --cdp-title-weight: %6$s; --cdp-title-color: %7$s; --cdp-title-hover: %8$s; --cdp-cover-aspect: %9$s; --cdp-cover-height: %10$s; --cdp-cover-fit: %11$s; --cdp-cover-bg: %12$s; --cdp-ods-card-size: %13$dpx; --cdp-ods-modal-size: %14$dpx; --cdp-modal-logo-height: %15$dpx; --cdp-card-btn-bg: %16$s; --cdp-card-btn-hover-bg: %17$s; --cdp-card-btn-color: %18$s; --cdp-card-btn-icon-color: %19$s; --cdp-modal-btn-bg: %20$s; --cdp-modal-btn-color: %21$s; --cdp-modal-btn-icon-color: %22$s; }',
+			':root { --cdp-primary: %1$s; --cdp-accent: %2$s; --cdp-bg: %3$s; --cdp-radius: %4$dpx; --cdp-title-size: %5$dpx; --cdp-title-weight: %6$s; --cdp-title-color: %7$s; --cdp-title-hover: %8$s; --cdp-cover-aspect: %9$s; --cdp-cover-height: %10$s; --cdp-cover-fit: %11$s; --cdp-cover-bg: %12$s; --cdp-ods-card-size: %13$dpx; --cdp-ods-modal-size: %14$dpx; --cdp-modal-logo-height: %15$dpx; --cdp-card-btn-bg: %16$s; --cdp-card-btn-hover-bg: %17$s; --cdp-card-btn-color: %18$s; --cdp-card-btn-icon-color: %19$s; --cdp-modal-btn-bg: %20$s; --cdp-modal-btn-color: %21$s; --cdp-modal-btn-icon-color: %22$s; --cdp-modal-btn-weight: %23$s; }',
 			esc_attr( (string) $settings['color_primario'] ),
 			esc_attr( (string) $settings['color_acento'] ),
 			esc_attr( (string) $settings['color_fondo'] ),
@@ -88,7 +88,8 @@ class CDP_Shortcode {
 			esc_attr( (string) $settings['card_btn_icono_color'] ),
 			esc_attr( (string) $settings['modal_btn_bg'] ),
 			esc_attr( (string) $settings['modal_btn_color'] ),
-			esc_attr( (string) $settings['modal_btn_icono_color'] )
+			esc_attr( (string) $settings['modal_btn_icono_color'] ),
+			esc_attr( (string) ( $settings['modal_btn_peso'] ?? '400' ) )
 		);
 		wp_add_inline_style( 'cdp-frontend-css', $custom_css );
 
@@ -500,7 +501,8 @@ class CDP_Shortcode {
 			}
 		}
 
-		$use_url        = ( 'url' === $meta['comportamiento_boton'] && '' !== $meta['url_externa'] );
+		$resolved_url   = CDP_Metaboxes::resolve_project_url( $meta );
+		$use_url        = ( 'url' === $meta['comportamiento_boton'] && '' !== $resolved_url );
 		$card_btn_text  = (string) ( $settings['card_btn_texto'] ?? __( 'VISTA RÁPIDA', 'cartera-proyectos' ) );
 		$card_btn_size  = in_array( (string) ( $settings['card_btn_tamano'] ?? 'md' ), array( 'sm', 'md', 'lg' ), true ) ? (string) $settings['card_btn_tamano'] : 'md';
 		$lucide_icons   = CDP_Plugin::get_lucide_icons();
@@ -633,7 +635,7 @@ class CDP_Shortcode {
 				<div class="cdp-card__footer">
 					<?php if ( $use_url ) : ?>
 						<a
-							href="<?php echo esc_url( $meta['url_externa'] ); ?>"
+							href="<?php echo esc_url( $resolved_url ); ?>"
 							target="_blank"
 							rel="noopener noreferrer"
 							class="cdp-btn-proyecto cdp-btn-proyecto--<?php echo esc_attr( $card_btn_size ); ?>"

@@ -151,6 +151,50 @@ class CDP_Security {
 	}
 
 	/**
+	 * Sanitiza una lista de puntos de intervención manuales en el mapa.
+	 *
+	 * @param mixed $points Lista de puntos recibida.
+	 * @return array<int, array{nombre: string, lat: float, lng: float, nota: string}>
+	 */
+	public static function sanitize_map_points( mixed $points ): array {
+		if ( ! is_array( $points ) ) {
+			return array();
+		}
+
+		$clean = array();
+		foreach ( $points as $point ) {
+			if ( ! is_array( $point ) ) {
+				continue;
+			}
+
+			$nombre  = sanitize_text_field( (string) ( $point['nombre'] ?? '' ) );
+			$lat_raw = trim( (string) ( $point['lat'] ?? '' ) );
+			$lng_raw = trim( (string) ( $point['lng'] ?? '' ) );
+			$nota    = sanitize_text_field( (string) ( $point['nota'] ?? '' ) );
+
+			if ( '' === $lat_raw || '' === $lng_raw || ! is_numeric( $lat_raw ) || ! is_numeric( $lng_raw ) ) {
+				continue;
+			}
+
+			$lat = (float) $lat_raw;
+			$lng = (float) $lng_raw;
+
+			if ( $lat < -90 || $lat > 90 || $lng < -180 || $lng > 180 ) {
+				continue;
+			}
+
+			$clean[] = array(
+				'nombre' => '' !== $nombre ? $nombre : __( 'Punto de intervención', 'cartera-proyectos' ),
+				'lat'    => round( $lat, 6 ),
+				'lng'    => round( $lng, 6 ),
+				'nota'   => $nota,
+			);
+		}
+
+		return $clean;
+	}
+
+	/**
 	 * Formatea el periodo de ejecución de forma flexible (meses, mismo año o rango).
 	 *
 	 * @param string $inicio Inicio o periodo único (ej. "2024", "Marzo 2025", "Ene – Jun 2025").

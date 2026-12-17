@@ -192,7 +192,7 @@ class CDP_Ajax {
 				'lineas'       => $lineas,
 				'lugares'      => $lugares,
 				'ods'          => $ods_items,
-				'url_externa'    => $meta['url_externa'],
+				'url_externa'    => CDP_Metaboxes::resolve_project_url( $meta ),
 			)
 		);
 	}
@@ -242,17 +242,20 @@ class CDP_Ajax {
 					continue;
 				}
 
+				$meta          = CDP_Metaboxes::get_project_meta( $post->ID );
+				$manual_points = is_array( $meta['puntos_mapa'] ?? null ) ? $meta['puntos_mapa'] : array();
 				$lugares_terms = get_the_terms( $post->ID, 'cdp_lugar' );
-				if ( is_wp_error( $lugares_terms ) || empty( $lugares_terms ) ) {
+
+				if ( empty( $manual_points ) && ( is_wp_error( $lugares_terms ) || empty( $lugares_terms ) ) ) {
 					$unmapped++;
 					continue;
 				}
 
-				$meta         = CDP_Metaboxes::get_project_meta( $post->ID );
 				$lineas_terms = get_the_terms( $post->ID, 'cdp_linea_accion' );
 				$linea_name   = ( ! is_wp_error( $lineas_terms ) && ! empty( $lineas_terms ) ) ? $lineas_terms[0]->name : '';
 				$thumb_url    = get_the_post_thumbnail_url( $post->ID, 'medium' );
 				$periodo      = CDP_Security::format_periodo( $meta['anio_inicio'], $meta['anio_fin'] );
+				$resolved_url = CDP_Metaboxes::resolve_project_url( $meta );
 
 				$project_summary = array(
 					'id'                   => $post->ID,
@@ -264,30 +267,53 @@ class CDP_Ajax {
 						: __( 'En ejecución', 'cartera-proyectos' ),
 					'linea'                => $linea_name,
 					'periodo'              => $periodo,
-					'url_externa'          => $meta['url_externa'],
+					'url_externa'          => $resolved_url,
 					'comportamiento_boton' => $meta['comportamiento_boton'],
+					'nota'                 => '',
 				);
 
 				$mapped_this_post = false;
-				foreach ( $lugares_terms as $term ) {
-					$coords = CDP_Post_Types::resolve_lugar_coordinates( $term );
-					if ( null === $coords ) {
-						continue;
-					}
 
-					$mapped_this_post = true;
-					$loc_key          = $term->slug;
+				if ( ! empty( $manual_points ) ) {
+					foreach ( $manual_points as $point ) {
+						$mapped_this_post = true;
+						$loc_key          = sanitize_title( $point['nombre'] . '-' . round( (float) $point['lat'], 4 ) . '-' . round( (float) $point['lng'], 4 ) );
 
-					if ( ! isset( $locations[ $loc_key ] ) ) {
-						$locations[ $loc_key ] = array(
-							'slug'      => $term->slug,
-							'nombre'    => $term->name,
-							'lat'       => $coords['lat'],
-							'lng'       => $coords['lng'],
-							'proyectos' => array(),
-						);
+						if ( ! isset( $locations[ $loc_key ] ) ) {
+							$locations[ $loc_key ] = array(
+								'slug'      => $loc_key,
+								'nombre'    => $point['nombre'],
+								'lat'       => (float) $point['lat'],
+								'lng'       => (float) $point['lng'],
+								'proyectos' => array(),
+							);
+						}
+
+						$summary_with_note         = $project_summary;
+						$summary_with_note['nota'] = (string) ( $point['nota'] ?? '' );
+						$locations[ $loc_key ]['proyectos'][] = $summary_with_note;
 					}
-					$locations[ $loc_key ]['proyectos'][] = $project_summary;
+				} elseif ( ! is_wp_error( $lugares_terms ) && ! empty( $lugares_terms ) ) {
+					foreach ( $lugares_terms as $term ) {
+						$coords = CDP_Post_Types::resolve_lugar_coordinates( $term );
+						if ( null === $coords ) {
+							continue;
+						}
+
+						$mapped_this_post = true;
+						$loc_key          = $term->slug;
+
+						if ( ! isset( $locations[ $loc_key ] ) ) {
+							$locations[ $loc_key ] = array(
+								'slug'      => $term->slug,
+								'nombre'    => $term->name,
+								'lat'       => $coords['lat'],
+								'lng'       => $coords['lng'],
+								'proyectos' => array(),
+							);
+						}
+						$locations[ $loc_key ]['proyectos'][] = $project_summary;
+					}
 				}
 
 				if ( ! $mapped_this_post ) {

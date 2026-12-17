@@ -33,6 +33,7 @@
 	--cdp-modal-btn-bg: #e36414;
 	--cdp-modal-btn-color: #ffffff;
 	--cdp-modal-btn-icon-color: #ffffff;
+	--cdp-modal-btn-weight: 400;
 }
 
 .cdp-catalog {
@@ -107,7 +108,7 @@
 	background: transparent;
 	color: var(--cdp-muted);
 	font-size: 0.78rem;
-	font-weight: 700;
+	font-weight: 400;
 	padding: 0.36rem 0.72rem;
 	border-radius: 7px;
 	cursor: pointer;
@@ -134,7 +135,7 @@
 	background: #f1f5f9;
 	color: var(--cdp-text);
 	font-size: 0.8rem;
-	font-weight: 600;
+	font-weight: 400;
 	padding: 0.36rem 0.78rem;
 	border-radius: 999px;
 	cursor: pointer;
@@ -227,7 +228,7 @@
 	border: 1px solid rgba(227, 100, 20, 0.35);
 	background: rgba(227, 100, 20, 0.08);
 	color: var(--cdp-accent);
-	font-weight: 700;
+	font-weight: 400;
 	font-size: 0.76rem;
 	cursor: pointer;
 	padding: 0.25rem 0.6rem;
@@ -353,7 +354,7 @@
 
 .cdp-card--portrait .cdp-card__media {
 	aspect-ratio: auto !important;
-	height: auto !important;
+	height: 100% !important;
 	min-height: 0;
 	background: transparent;
 }
@@ -362,16 +363,17 @@
 	width: 100%;
 	height: 100% !important;
 	max-height: none !important;
-	object-fit: cover;
+	object-fit: cover !important;
+	display: block;
 }
 
 .cdp-cover-mode--auto .cdp-card--portrait {
-	align-items: start;
+	align-items: stretch;
 }
 
 .cdp-cover-mode--auto .cdp-card--portrait .cdp-card__img {
-	height: auto !important;
-	object-fit: contain;
+	height: 100% !important;
+	object-fit: cover !important;
 }
 
 .cdp-card__media {
@@ -712,7 +714,7 @@
 	background: #f8fafc;
 	color: var(--cdp-text);
 	font-size: 0.78rem;
-	font-weight: 600;
+	font-weight: 400;
 	padding: 0.3rem 0.65rem;
 	border-radius: 999px;
 	cursor: pointer;
@@ -849,7 +851,7 @@
 	background: var(--cdp-surface);
 	color: var(--cdp-text);
 	font-size: 0.875rem;
-	font-weight: 600;
+	font-weight: 400;
 	cursor: pointer;
 	transition: all var(--cdp-transition);
 }
@@ -909,12 +911,12 @@
 
 .cdp-modal__layout--portrait {
 	display: grid;
-	grid-template-columns: 42% 58%;
-	align-items: start;
+	grid-template-columns: 44% 56%;
+	align-items: stretch;
 }
 
 .cdp-portrait-pos--right .cdp-modal__layout--portrait {
-	grid-template-columns: 58% 42%;
+	grid-template-columns: 56% 44%;
 }
 
 .cdp-portrait-pos--right .cdp-modal__layout--portrait .cdp-modal__hero {
@@ -926,16 +928,17 @@
 }
 
 .cdp-modal__layout--portrait .cdp-modal__hero {
-	height: auto;
+	height: 100%;
 	min-height: 0;
 	background: transparent;
 }
 
 .cdp-modal__layout--portrait .cdp-modal__hero img {
 	width: 100%;
-	height: auto;
+	height: 100%;
 	max-height: none;
-	object-fit: contain;
+	object-fit: cover;
+	display: block;
 }
 
 .cdp-modal__close {
@@ -1167,7 +1170,7 @@
 	background: var(--cdp-modal-btn-bg);
 	color: var(--cdp-modal-btn-color) !important;
 	text-decoration: none !important;
-	font-weight: 400;
+	font-weight: var(--cdp-modal-btn-weight);
 	transition: opacity 0.2s ease, transform 0.2s ease;
 }
 

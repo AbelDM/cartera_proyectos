@@ -250,7 +250,7 @@
 						escapeHtml(proj.titulo) +
 						'</h4>' +
 						'<div class="cdp-map-project-meta">' +
-						escapeHtml([proj.linea, proj.periodo, proj.estado_label].filter(Boolean).join(' · ')) +
+						escapeHtml([proj.linea, proj.periodo, proj.estado_label, proj.nota].filter(Boolean).join(' · ')) +
 						'</div>' +
 						actionHtml +
 						'</div>' +

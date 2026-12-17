@@ -157,6 +157,11 @@ class CDP_Admin_Pages {
 			$modal_btn_tamano = 'md';
 		}
 
+		$modal_btn_peso = isset( $input['modal_btn_peso'] ) ? sanitize_text_field( (string) $input['modal_btn_peso'] ) : '400';
+		if ( ! in_array( $modal_btn_peso, array( '400', '500', '600', '700', '800' ), true ) ) {
+			$modal_btn_peso = '400';
+		}
+
 		$modal_btn_icono = isset( $input['modal_btn_icono'] ) ? sanitize_key( (string) $input['modal_btn_icono'] ) : 'external-link';
 		if ( ! in_array( $modal_btn_icono, $allowed_icons, true ) ) {
 			$modal_btn_icono = 'external-link';
@@ -192,6 +197,7 @@ class CDP_Admin_Pages {
 			'card_btn_icono_color'          => CDP_Security::sanitize_hex_color_safe( (string) ( $input['card_btn_icono_color'] ?? '' ), '#FFFFFF' ),
 			'modal_btn_texto'               => $modal_btn_texto,
 			'modal_btn_tamano'              => $modal_btn_tamano,
+			'modal_btn_peso'                => $modal_btn_peso,
 			'modal_btn_bg'                  => CDP_Security::sanitize_hex_color_safe( (string) ( $input['modal_btn_bg'] ?? '' ), '#E36414' ),
 			'modal_btn_color'               => CDP_Security::sanitize_hex_color_safe( (string) ( $input['modal_btn_color'] ?? '' ), '#FFFFFF' ),
 			'modal_btn_icono'               => $modal_btn_icono,
@@ -580,6 +586,21 @@ class CDP_Admin_Pages {
 									<option value="sm" <?php selected( $settings['modal_btn_tamano'], 'sm' ); ?>><?php esc_html_e( 'Pequeño', 'cartera-proyectos' ); ?></option>
 									<option value="md" <?php selected( $settings['modal_btn_tamano'], 'md' ); ?>><?php esc_html_e( 'Mediano (defecto)', 'cartera-proyectos' ); ?></option>
 									<option value="lg" <?php selected( $settings['modal_btn_tamano'], 'lg' ); ?>><?php esc_html_e( 'Grande', 'cartera-proyectos' ); ?></option>
+								</select>
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_modal_btn_peso"><?php esc_html_e( 'Grosor de Fuente del Botón', 'cartera-proyectos' ); ?></label>
+								<select
+									id="cdp_modal_btn_peso"
+									name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[modal_btn_peso]"
+									class="cdp-input"
+								>
+									<option value="400" <?php selected( $settings['modal_btn_peso'], '400' ); ?>><?php esc_html_e( '400 — Normal (Regular)', 'cartera-proyectos' ); ?></option>
+									<option value="500" <?php selected( $settings['modal_btn_peso'], '500' ); ?>><?php esc_html_e( '500 — Medio (Medium)', 'cartera-proyectos' ); ?></option>
+									<option value="600" <?php selected( $settings['modal_btn_peso'], '600' ); ?>><?php esc_html_e( '600 — Semi-negrita (SemiBold)', 'cartera-proyectos' ); ?></option>
+									<option value="700" <?php selected( $settings['modal_btn_peso'], '700' ); ?>><?php esc_html_e( '700 — Negrita (Bold)', 'cartera-proyectos' ); ?></option>
+									<option value="800" <?php selected( $settings['modal_btn_peso'], '800' ); ?>><?php esc_html_e( '800 — Extra-negrita (ExtraBold)', 'cartera-proyectos' ); ?></option>
 								</select>
 							</div>
 

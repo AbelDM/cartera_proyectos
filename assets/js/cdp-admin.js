@@ -71,8 +71,9 @@
 			});
 		}
 
-		// 3. Validación reactiva entre comportamiento del botón y URL externa
+		// 3. Validación reactiva entre comportamiento del botón, página existente y URL externa
 		const behaviorSelect = wrap.querySelector('[data-cdp-behavior-select]');
+		const pageSelect = wrap.querySelector('[data-cdp-page-select]');
 		const urlInput = wrap.querySelector('[data-cdp-url-input]');
 		const urlWarning = wrap.querySelector('[data-cdp-url-warning]');
 
@@ -82,13 +83,14 @@
 			}
 
 			const needsUrl = behaviorSelect.value === 'url';
+			const hasPage = pageSelect && parseInt(pageSelect.value || '0', 10) > 0;
 			const value = urlInput.value.trim();
 			const isValidUrl = value === '' ? false : /^https?:\/\/.+/i.test(value);
 
-			if (needsUrl && !isValidUrl) {
+			if (needsUrl && !hasPage && !isValidUrl) {
 				urlWarning.textContent =
 					l10n.urlRequired ||
-					'Has seleccionado redirigir a una URL externa. Por favor ingresa una URL válida (https://...).';
+					'Has seleccionado redirigir a una URL externa. Selecciona una página existente o ingresa una URL válida (https://...).';
 				urlWarning.hidden = false;
 				urlInput.classList.add('has-error');
 			} else {
@@ -100,7 +102,189 @@
 		if (behaviorSelect && urlInput) {
 			behaviorSelect.addEventListener('change', validateUrlRequirement);
 			urlInput.addEventListener('input', validateUrlRequirement);
+			if (pageSelect) {
+				pageSelect.addEventListener('change', validateUrlRequirement);
+			}
 			validateUrlRequirement();
+		}
+
+		// 4. Puntos manuales de intervención en el Mapa del Perú (Pestaña Mapa)
+		initAdminMapPoints(wrap);
+	}
+
+	/**
+	 * Inicializa el selector interactivo de puntos de intervención en el mapa (OpenStreetMap + Leaflet).
+	 *
+	 * @param {HTMLElement} wrap
+	 */
+	function initAdminMapPoints(wrap) {
+		const mapPanel = wrap.querySelector('[data-cdp-map-points-wrap]');
+		const mapCanvas = wrap.querySelector('[data-cdp-admin-map]');
+		const pointsList = wrap.querySelector('[data-cdp-points-list]');
+		const addBtn = wrap.querySelector('[data-cdp-add-point]');
+		const counterEl = wrap.querySelector('[data-cdp-points-counter]');
+		const mapTabBtn = wrap.querySelector('[data-cdp-tab="mapa"]');
+
+		if (!mapPanel || !pointsList) {
+			return;
+		}
+
+		let adminMap = null;
+		let markersLayer = null;
+
+		function updatePointsCounter() {
+			if (counterEl) {
+				counterEl.textContent = String(pointsList.querySelectorAll('[data-cdp-point-item]').length);
+			}
+		}
+
+		function syncMarkers() {
+			if (!adminMap || !markersLayer || !window.L) {
+				return;
+			}
+			markersLayer.clearLayers();
+			pointsList.querySelectorAll('[data-cdp-point-item]').forEach((row) => {
+				const latVal = parseFloat((row.querySelector('[data-cdp-point-lat]') || {}).value || '');
+				const lngVal = parseFloat((row.querySelector('[data-cdp-point-lng]') || {}).value || '');
+				const nameVal = (row.querySelector('input[name="cdp_point_nombre[]"]') || {}).value || 'Punto de intervención';
+				if (!Number.isNaN(latVal) && !Number.isNaN(lngVal)) {
+					window.L.marker([latVal, lngVal]).addTo(markersLayer).bindTooltip(nameVal);
+				}
+			});
+		}
+
+		function createPointRow(nombre, lat, lng, nota) {
+			const row = document.createElement('div');
+			row.className = 'cdp-point-row';
+			row.setAttribute('data-cdp-point-item', '');
+
+			const nameInput = document.createElement('input');
+			nameInput.type = 'text';
+			nameInput.name = 'cdp_point_nombre[]';
+			nameInput.value = nombre || '';
+			nameInput.placeholder = 'Nombre del lugar / comunidad';
+			nameInput.className = 'cdp-input';
+
+			const latInput = document.createElement('input');
+			latInput.type = 'text';
+			latInput.name = 'cdp_point_lat[]';
+			latInput.value = lat !== '' && lat !== undefined ? String(lat) : '';
+			latInput.placeholder = 'Lat (ej. -3.7491)';
+			latInput.className = 'cdp-input';
+			latInput.setAttribute('data-cdp-point-lat', '');
+
+			const lngInput = document.createElement('input');
+			lngInput.type = 'text';
+			lngInput.name = 'cdp_point_lng[]';
+			lngInput.value = lng !== '' && lng !== undefined ? String(lng) : '';
+			lngInput.placeholder = 'Lng (ej. -73.2538)';
+			lngInput.className = 'cdp-input';
+			lngInput.setAttribute('data-cdp-point-lng', '');
+
+			const notaInput = document.createElement('input');
+			notaInput.type = 'text';
+			notaInput.name = 'cdp_point_nota[]';
+			notaInput.value = nota || '';
+			notaInput.placeholder = 'Nota opcional (sede, escuela...)';
+			notaInput.className = 'cdp-input';
+
+			const removeBtn = document.createElement('button');
+			removeBtn.type = 'button';
+			removeBtn.className = 'button button-link-delete';
+			removeBtn.setAttribute('data-cdp-remove-point', '');
+			removeBtn.textContent = '×';
+
+			row.appendChild(nameInput);
+			row.appendChild(latInput);
+			row.appendChild(lngInput);
+			row.appendChild(notaInput);
+			row.appendChild(removeBtn);
+			pointsList.appendChild(row);
+
+			updatePointsCounter();
+			syncMarkers();
+			return nameInput;
+		}
+
+		if (addBtn) {
+			addBtn.addEventListener('click', () => {
+				const input = createPointRow('', '', '', '');
+				input.focus();
+			});
+		}
+
+		pointsList.addEventListener('click', (event) => {
+			const btn = event.target.closest('[data-cdp-remove-point]');
+			if (!btn) {
+				return;
+			}
+			const row = btn.closest('[data-cdp-point-item]');
+			if (row) {
+				row.remove();
+				updatePointsCounter();
+				syncMarkers();
+			}
+		});
+
+		pointsList.addEventListener('input', () => {
+			syncMarkers();
+		});
+
+		function loadAdminLeaflet() {
+			if (!mapCanvas) {
+				return;
+			}
+			const initMap = () => {
+				if (!adminMap && window.L) {
+					adminMap = window.L.map(mapCanvas, {
+						center: [-9.19, -75.0152],
+						zoom: 5,
+					});
+					window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+						attribution: '&copy; OpenStreetMap',
+						maxZoom: 19,
+					}).addTo(adminMap);
+					markersLayer = window.L.layerGroup().addTo(adminMap);
+
+					adminMap.on('click', (e) => {
+						const lat = e.latlng.lat.toFixed(6);
+						const lng = e.latlng.lng.toFixed(6);
+						const idx = pointsList.querySelectorAll('[data-cdp-point-item]').length + 1;
+						const input = createPointRow('Punto ' + idx, lat, lng, '');
+						input.focus();
+						input.select();
+					});
+				}
+				if (adminMap) {
+					window.setTimeout(() => {
+						adminMap.invalidateSize();
+						syncMarkers();
+					}, 120);
+				}
+			};
+
+			if (window.L) {
+				initMap();
+				return;
+			}
+
+			if (!document.querySelector('link[data-cdp-admin-leaflet]')) {
+				const link = document.createElement('link');
+				link.rel = 'stylesheet';
+				link.href = l10n.leafletCss || 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+				link.setAttribute('data-cdp-admin-leaflet', '1');
+				document.head.appendChild(link);
+			}
+
+			const script = document.createElement('script');
+			script.src = l10n.leafletJs || 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+			script.async = true;
+			script.onload = initMap;
+			document.head.appendChild(script);
+		}
+
+		if (mapTabBtn) {
+			mapTabBtn.addEventListener('click', loadAdminLeaflet);
 		}
 	}
 
