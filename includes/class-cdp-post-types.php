@@ -22,6 +22,10 @@ class CDP_Post_Types {
 		add_action( 'init', array( $this, 'register_taxonomies' ), 6 );
 		add_filter( 'manage_cdp_proyecto_posts_columns', array( $this, 'customize_admin_columns' ) );
 		add_action( 'manage_cdp_proyecto_posts_custom_column', array( $this, 'render_admin_columns' ), 10, 2 );
+		add_action( 'cdp_lugar_add_form_fields', array( $this, 'render_lugar_add_fields' ) );
+		add_action( 'cdp_lugar_edit_form_fields', array( $this, 'render_lugar_edit_fields' ) );
+		add_action( 'created_cdp_lugar', array( $this, 'save_lugar_coordinates' ) );
+		add_action( 'edited_cdp_lugar', array( $this, 'save_lugar_coordinates' ) );
 	}
 
 	/**
@@ -277,5 +281,199 @@ class CDP_Post_Types {
 				echo '</div>';
 				break;
 		}
+	}
+
+	/**
+	 * Campos de coordenadas opcionales al crear un término de Lugar / Territorio.
+	 *
+	 * @return void
+	 */
+	public function render_lugar_add_fields(): void {
+		wp_nonce_field( 'cdp_save_lugar_coords', 'cdp_lugar_coords_nonce' );
+		?>
+		<div class="form-field">
+			<label for="cdp_lugar_lat"><?php esc_html_e( 'Latitud (opcional para el Mapa del Perú)', 'cartera-proyectos' ); ?></label>
+			<input type="text" name="cdp_lugar_lat" id="cdp_lugar_lat" value="" placeholder="-3.7491" />
+			<p class="description"><?php esc_html_e( 'Si lo dejas vacío, el plugin detectará automáticamente los departamentos y ciudades principales del Perú.', 'cartera-proyectos' ); ?></p>
+		</div>
+		<div class="form-field">
+			<label for="cdp_lugar_lng"><?php esc_html_e( 'Longitud (opcional para el Mapa del Perú)', 'cartera-proyectos' ); ?></label>
+			<input type="text" name="cdp_lugar_lng" id="cdp_lugar_lng" value="" placeholder="-73.2538" />
+		</div>
+		<?php
+	}
+
+	/**
+	 * Campos de coordenadas opcionales al editar un término de Lugar / Territorio.
+	 *
+	 * @param WP_Term $term Término actual.
+	 * @return void
+	 */
+	public function render_lugar_edit_fields( WP_Term $term ): void {
+		wp_nonce_field( 'cdp_save_lugar_coords', 'cdp_lugar_coords_nonce' );
+		$lat = (string) get_term_meta( $term->term_id, '_cdp_lat', true );
+		$lng = (string) get_term_meta( $term->term_id, '_cdp_lng', true );
+		?>
+		<tr class="form-field">
+			<th scope="row"><label for="cdp_lugar_lat"><?php esc_html_e( 'Latitud (Mapa del Perú)', 'cartera-proyectos' ); ?></label></th>
+			<td>
+				<input type="text" name="cdp_lugar_lat" id="cdp_lugar_lat" value="<?php echo esc_attr( $lat ); ?>" placeholder="-3.7491" />
+				<p class="description"><?php esc_html_e( 'Coordenada decimal opcional (ej. -3.7491 para Iquitos). Si queda vacío se usa el catálogo integrado del Perú.', 'cartera-proyectos' ); ?></p>
+			</td>
+		</tr>
+		<tr class="form-field">
+			<th scope="row"><label for="cdp_lugar_lng"><?php esc_html_e( 'Longitud (Mapa del Perú)', 'cartera-proyectos' ); ?></label></th>
+			<td>
+				<input type="text" name="cdp_lugar_lng" id="cdp_lugar_lng" value="<?php echo esc_attr( $lng ); ?>" placeholder="-73.2538" />
+			</td>
+		</tr>
+		<?php
+	}
+
+	/**
+	 * Guarda las coordenadas sanitizadas de un Lugar / Territorio.
+	 *
+	 * @param int $term_id ID del término.
+	 * @return void
+	 */
+	public function save_lugar_coordinates( int $term_id ): void {
+		if ( ! isset( $_POST['cdp_lugar_coords_nonce'] ) ) {
+			return;
+		}
+		$nonce = sanitize_text_field( wp_unslash( $_POST['cdp_lugar_coords_nonce'] ) );
+		if ( ! wp_verify_nonce( $nonce, 'cdp_save_lugar_coords' ) || ! current_user_can( 'manage_categories' ) ) {
+			return;
+		}
+
+		$lat_raw = isset( $_POST['cdp_lugar_lat'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['cdp_lugar_lat'] ) ) ) : '';
+		$lng_raw = isset( $_POST['cdp_lugar_lng'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['cdp_lugar_lng'] ) ) ) : '';
+
+		if ( '' !== $lat_raw && is_numeric( $lat_raw ) && (float) $lat_raw >= -90 && (float) $lat_raw <= 90 ) {
+			update_term_meta( $term_id, '_cdp_lat', (string) (float) $lat_raw );
+		} else {
+			delete_term_meta( $term_id, '_cdp_lat' );
+		}
+
+		if ( '' !== $lng_raw && is_numeric( $lng_raw ) && (float) $lng_raw >= -180 && (float) $lng_raw <= 180 ) {
+			update_term_meta( $term_id, '_cdp_lng', (string) (float) $lng_raw );
+		} else {
+			delete_term_meta( $term_id, '_cdp_lng' );
+		}
+	}
+
+	/**
+	 * Resuelve las coordenadas [lat, lng] de un término de Lugar en Perú.
+	 *
+	 * @param WP_Term $term Término de la taxonomía cdp_lugar.
+	 * @return array{lat: float, lng: float}|null
+	 */
+	public static function resolve_lugar_coordinates( WP_Term $term ): ?array {
+		$lat = get_term_meta( $term->term_id, '_cdp_lat', true );
+		$lng = get_term_meta( $term->term_id, '_cdp_lng', true );
+
+		if ( '' !== (string) $lat && '' !== (string) $lng && is_numeric( $lat ) && is_numeric( $lng ) ) {
+			return array(
+				'lat' => (float) $lat,
+				'lng' => (float) $lng,
+			);
+		}
+
+		$peru_places = array(
+			// Departamentos / Regiones del Perú.
+			'amazonas'          => array( -6.2317, -77.8690 ),
+			'ancash'            => array( -9.5278, -77.5278 ),
+			'apurimac'          => array( -13.6339, -72.8814 ),
+			'arequipa'          => array( -16.4090, -71.5375 ),
+			'ayacucho'          => array( -13.1631, -74.2236 ),
+			'cajamarca'         => array( -7.1617, -78.5128 ),
+			'callao'            => array( -12.0566, -77.1181 ),
+			'cusco'             => array( -13.5319, -71.9675 ),
+			'cuzco'             => array( -13.5319, -71.9675 ),
+			'huancavelica'      => array( -12.7861, -74.9764 ),
+			'huanuco'           => array( -9.9306, -76.2422 ),
+			'ica'               => array( -14.0678, -75.7286 ),
+			'junin'             => array( -12.0651, -75.2049 ),
+			'la-libertad'       => array( -8.1116, -79.0288 ),
+			'lambayeque'        => array( -6.7714, -79.8409 ),
+			'lima'              => array( -12.0464, -77.0428 ),
+			'loreto'            => array( -3.7491, -73.2538 ),
+			'madre-de-dios'     => array( -12.5933, -69.1891 ),
+			'moquegua'          => array( -17.1933, -70.9356 ),
+			'pasco'             => array( -10.6833, -76.2567 ),
+			'piura'             => array( -5.1945, -80.6328 ),
+			'puno'              => array( -15.8402, -70.0219 ),
+			'san-martin'        => array( -6.4869, -76.3650 ),
+			'tacna'             => array( -18.0146, -70.2536 ),
+			'tumbes'            => array( -3.5669, -80.4515 ),
+			'ucayali'           => array( -8.3791, -74.5539 ),
+			// Ciudades y distritos principales de intervención.
+			'iquitos'           => array( -3.7491, -73.2538 ),
+			'belen'             => array( -3.7655, -73.2494 ),
+			'punchana'          => array( -3.7244, -73.2455 ),
+			'san-juan-bautista' => array( -3.7845, -73.2852 ),
+			'nauta'             => array( -4.5082, -73.5784 ),
+			'yurimaguas'        => array( -5.9018, -76.1223 ),
+			'requena'           => array( -5.0584, -73.8475 ),
+			'contamana'         => array( -7.3490, -75.0124 ),
+			'caballococha'      => array( -3.9063, -70.5162 ),
+			'pucallpa'          => array( -8.3791, -74.5539 ),
+			'tarapoto'          => array( -6.4869, -76.3650 ),
+			'moyobamba'         => array( -6.0342, -76.9717 ),
+			'chachapoyas'       => array( -6.2317, -77.8690 ),
+			'bagua'             => array( -5.6376, -78.5312 ),
+			'jaen'              => array( -5.7073, -78.8079 ),
+			'trujillo'          => array( -8.1116, -79.0288 ),
+			'chiclayo'          => array( -6.7714, -79.8409 ),
+			'sullana'           => array( -4.9039, -80.6853 ),
+			'talara'            => array( -4.5772, -81.2719 ),
+			'chimbote'          => array( -9.0745, -78.5936 ),
+			'huaraz'            => array( -9.5278, -77.5278 ),
+			'huancayo'          => array( -12.0651, -75.2049 ),
+			'satipo'            => array( -11.2522, -74.6386 ),
+			'oxapampa'          => array( -10.5775, -75.4017 ),
+			'abancay'           => array( -13.6339, -72.8814 ),
+			'andahuaylas'       => array( -13.6556, -73.3872 ),
+			'juliaca'           => array( -15.4997, -70.1333 ),
+			'puerto-maldonado'  => array( -12.5933, -69.1891 ),
+			'chincha'           => array( -13.4099, -76.1323 ),
+			'nasca'             => array( -14.8310, -74.9389 ),
+			'nazca'             => array( -14.8310, -74.9389 ),
+			'quillabamba'       => array( -12.8669, -72.6939 ),
+			'sicuani'           => array( -14.2694, -71.2261 ),
+			'peru'              => array( -9.1900, -75.0152 ),
+			'nacional'          => array( -9.1900, -75.0152 ),
+		);
+
+		$candidates = array(
+			sanitize_title( $term->slug ),
+			sanitize_title( remove_accents( $term->name ) ),
+		);
+
+		foreach ( $candidates as $key ) {
+			if ( isset( $peru_places[ $key ] ) ) {
+				return array(
+					'lat' => $peru_places[ $key ][0],
+					'lng' => $peru_places[ $key ][1],
+				);
+			}
+			foreach ( $peru_places as $place_key => $coords ) {
+				if ( '' !== $key && ( str_contains( $key, $place_key ) || str_contains( $place_key, $key ) ) ) {
+					return array(
+						'lat' => $coords[0],
+						'lng' => $coords[1],
+					);
+				}
+			}
+		}
+
+		// Si tiene término padre, intentar heredar sus coordenadas.
+		if ( $term->parent > 0 ) {
+			$parent_term = get_term( (int) $term->parent, 'cdp_lugar' );
+			if ( $parent_term instanceof WP_Term ) {
+				return self::resolve_lugar_coordinates( $parent_term );
+			}
+		}
+
+		return null;
 	}
 }

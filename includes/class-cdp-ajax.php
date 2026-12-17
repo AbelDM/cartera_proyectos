@@ -23,6 +23,9 @@ class CDP_Ajax {
 
 		add_action( 'wp_ajax_cdp_obtener_proyecto', array( $this, 'handle_get_project_detail' ) );
 		add_action( 'wp_ajax_nopriv_cdp_obtener_proyecto', array( $this, 'handle_get_project_detail' ) );
+
+		add_action( 'wp_ajax_cdp_mapa_proyectos', array( $this, 'handle_map_projects' ) );
+		add_action( 'wp_ajax_nopriv_cdp_mapa_proyectos', array( $this, 'handle_map_projects' ) );
 	}
 
 	/**
@@ -159,14 +162,23 @@ class CDP_Ajax {
 			$content_html = '<p>' . esc_html( get_the_excerpt( $post->ID ) ) . '</p>';
 		}
 
-		$thumb_url = get_the_post_thumbnail_url( $post->ID, 'large' );
+		$thumb_id    = get_post_thumbnail_id( $post->ID );
+		$thumb_url   = get_the_post_thumbnail_url( $post->ID, 'large' );
+		$is_portrait = false;
+		if ( $thumb_id ) {
+			$img_meta = wp_get_attachment_image_src( (int) $thumb_id, 'full' );
+			if ( is_array( $img_meta ) && ! empty( $img_meta[1] ) && ! empty( $img_meta[2] ) && (int) $img_meta[2] > (int) $img_meta[1] ) {
+				$is_portrait = true;
+			}
+		}
 
 		wp_send_json_success(
 			array(
-				'id'           => $post->ID,
-				'titulo'       => get_the_title( $post->ID ),
-				'portada'      => $thumb_url ? esc_url_raw( $thumb_url ) : '',
-				'estado'       => $meta['estado'],
+				'id'             => $post->ID,
+				'titulo'         => get_the_title( $post->ID ),
+				'portada'        => $thumb_url ? esc_url_raw( $thumb_url ) : '',
+				'is_portrait'    => $is_portrait,
+				'estado'         => $meta['estado'],
 				'estado_label' => 'finalizado' === $meta['estado']
 					? __( 'FINALIZADO', 'cartera-proyectos' )
 					: __( 'En ejecución', 'cartera-proyectos' ),
@@ -184,7 +196,120 @@ class CDP_Ajax {
 				'lineas'       => $lineas,
 				'lugares'      => $lugares,
 				'ods'          => $ods_items,
-				'url_externa'  => $meta['url_externa'],
+				'url_externa'    => $meta['url_externa'],
+			)
+		);
+	}
+
+	/**
+	 * Devuelve los proyectos agrupados por lugar con coordenadas para el Mapa del Perú.
+	 *
+	 * @return void
+	 */
+	public function handle_map_projects(): void {
+		CDP_Security::send_ajax_security_headers();
+
+		if ( ! check_ajax_referer( 'cdp_frontend_nonce', 'nonce', false ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'Solicitud no autorizada o sesión expirada.', 'cartera-proyectos' ) ),
+				403
+			);
+		}
+
+		$linea      = isset( $_POST['linea'] ) ? sanitize_title( (string) wp_unslash( $_POST['linea'] ) ) : '';
+		$lugar      = isset( $_POST['lugar'] ) ? sanitize_title( (string) wp_unslash( $_POST['lugar'] ) ) : '';
+		$estado_raw = isset( $_POST['estado'] ) ? sanitize_key( (string) wp_unslash( $_POST['estado'] ) ) : '';
+		$estado     = '' !== $estado_raw ? CDP_Security::sanitize_estado( $estado_raw ) : '';
+		$busqueda   = isset( $_POST['busqueda'] ) ? sanitize_text_field( (string) wp_unslash( $_POST['busqueda'] ) ) : '';
+		$orden      = isset( $_POST['orden'] ) ? CDP_Security::sanitize_order( (string) wp_unslash( $_POST['orden'] ) ) : 'DESC';
+
+		$query = CDP_Shortcode::build_projects_query(
+			array(
+				'linea'      => $linea,
+				'lugar'      => $lugar,
+				'estado'     => $estado,
+				'busqueda'   => $busqueda,
+				'orden'      => $orden,
+				'pagina'     => 1,
+				'por_pagina' => CDP_MAX_POSTS_PER_PAGE,
+			)
+		);
+
+		$locations = array();
+		$unmapped  = 0;
+
+		if ( $query->have_posts() ) {
+			while ( $query->have_posts() ) {
+				$query->the_post();
+				$post = get_post();
+				if ( ! $post instanceof WP_Post ) {
+					continue;
+				}
+
+				$lugares_terms = get_the_terms( $post->ID, 'cdp_lugar' );
+				if ( is_wp_error( $lugares_terms ) || empty( $lugares_terms ) ) {
+					$unmapped++;
+					continue;
+				}
+
+				$meta         = CDP_Metaboxes::get_project_meta( $post->ID );
+				$lineas_terms = get_the_terms( $post->ID, 'cdp_linea_accion' );
+				$linea_name   = ( ! is_wp_error( $lineas_terms ) && ! empty( $lineas_terms ) ) ? $lineas_terms[0]->name : '';
+				$thumb_url    = get_the_post_thumbnail_url( $post->ID, 'medium' );
+				$periodo      = trim(
+					$meta['anio_inicio'] .
+					( '' !== $meta['anio_inicio'] && '' !== $meta['anio_fin'] ? ' – ' : '' ) .
+					$meta['anio_fin']
+				);
+
+				$project_summary = array(
+					'id'                   => $post->ID,
+					'titulo'               => get_the_title( $post->ID ),
+					'portada'              => $thumb_url ? esc_url_raw( $thumb_url ) : '',
+					'estado'               => $meta['estado'],
+					'estado_label'         => 'finalizado' === $meta['estado']
+						? __( 'FINALIZADO', 'cartera-proyectos' )
+						: __( 'En ejecución', 'cartera-proyectos' ),
+					'linea'                => $linea_name,
+					'periodo'              => $periodo,
+					'url_externa'          => $meta['url_externa'],
+					'comportamiento_boton' => $meta['comportamiento_boton'],
+				);
+
+				$mapped_this_post = false;
+				foreach ( $lugares_terms as $term ) {
+					$coords = CDP_Post_Types::resolve_lugar_coordinates( $term );
+					if ( null === $coords ) {
+						continue;
+					}
+
+					$mapped_this_post = true;
+					$loc_key          = $term->slug;
+
+					if ( ! isset( $locations[ $loc_key ] ) ) {
+						$locations[ $loc_key ] = array(
+							'slug'      => $term->slug,
+							'nombre'    => $term->name,
+							'lat'       => $coords['lat'],
+							'lng'       => $coords['lng'],
+							'proyectos' => array(),
+						);
+					}
+					$locations[ $loc_key ]['proyectos'][] = $project_summary;
+				}
+
+				if ( ! $mapped_this_post ) {
+					$unmapped++;
+				}
+			}
+			wp_reset_postdata();
+		}
+
+		wp_send_json_success(
+			array(
+				'locations' => array_values( $locations ),
+				'total'     => (int) $query->found_posts,
+				'unmapped'  => $unmapped,
 			)
 		);
 	}

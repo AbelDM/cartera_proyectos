@@ -3,7 +3,7 @@
  * Plugin Name:       Cartera de Proyectos
  * Plugin URI:        https://github.com/AbelDM/cartera_proyectos
  * Description:       Gestiona y exhibe un portafolio profesional de proyectos sociales, ambientales e institucionales con filtros AJAX, trazabilidad de aliados y alineamiento visual a los 17 ODS de la ONU.
- * Version:           1.1.1
+ * Version:           1.2.0
  * Requires at least: 6.0
  * Requires PHP:      8.1
  * Author:            Abel Daza
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Constantes globales del plugin.
  */
-define( 'CDP_VERSION', '1.1.1' );
+define( 'CDP_VERSION', '1.2.0' );
 define( 'CDP_PLUGIN_FILE', __FILE__ );
 define( 'CDP_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CDP_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -187,23 +187,35 @@ final class CDP_Plugin {
 			'radio_bordes'                  => 14,
 			'por_pagina'                    => 12,
 			'eliminar_datos_al_desinstalar' => 0,
-			// Configuración de títulos de proyecto.
+			// Configuración de títulos de proyecto (tarjetas y popup).
 			'titulo_tamano'                 => 18,
+			'titulo_peso'                   => '700',
 			'titulo_color'                  => '#0F172A',
 			'titulo_hover'                  => '#E36414',
-			// Configuración flexible de portada.
+			// Configuración flexible de portada y orientación vertical.
 			'portada_proporcion'            => '16/10',
 			'portada_altura'                => 220,
 			'portada_ajuste'                => 'cover',
 			'portada_fondo'                 => '#F1F5F9',
-			// Íconos personalizados para los 17 ODS (mapa numero => URL).
+			'portada_posicion_vertical'     => 'left',
+			// Íconos personalizados y tamaños de los 17 ODS.
 			'ods_icons'                     => array(),
+			'ods_tamano_tarjeta'            => 34,
+			'ods_tamano_popup'              => 56,
+			// Configuración del botón de la tarjeta (por defecto: VISTA RÁPIDA).
+			'card_btn_texto'                => __( 'VISTA RÁPIDA', 'cartera-proyectos' ),
+			'card_btn_tamano'               => 'md',
+			'card_btn_bg'                   => '#0F4C5C',
+			'card_btn_hover_bg'             => '#E36414',
+			'card_btn_color'                => '#FFFFFF',
+			'card_btn_icono'                => 'eye',
+			'card_btn_icono_color'          => '#FFFFFF',
 			// Configuración del botón del popup/modal.
 			'modal_btn_texto'               => __( 'Ir al sitio / informe del proyecto', 'cartera-proyectos' ),
 			'modal_btn_tamano'              => 'md',
 			'modal_btn_bg'                  => '#E36414',
 			'modal_btn_color'               => '#FFFFFF',
-			'modal_btn_icono'               => 'external',
+			'modal_btn_icono'               => 'external-link',
 			'modal_btn_icono_color'         => '#FFFFFF',
 		);
 
@@ -218,6 +230,64 @@ final class CDP_Plugin {
 		}
 
 		return $merged;
+	}
+
+	/**
+	 * Catálogo open-source de íconos SVG estilo Lucide (licencia ISC) para botones.
+	 *
+	 * @return array<string, array{label: string, svg: string}>
+	 */
+	public static function get_lucide_icons(): array {
+		return array(
+			'eye'           => array(
+				'label' => __( 'Vista rápida', 'cartera-proyectos' ),
+				'svg'   => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>',
+			),
+			'external-link' => array(
+				'label' => __( 'Enlace externo', 'cartera-proyectos' ),
+				'svg'   => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',
+			),
+			'arrow-right'   => array(
+				'label' => __( 'Flecha derecha', 'cartera-proyectos' ),
+				'svg'   => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>',
+			),
+			'arrow-up-right' => array(
+				'label' => __( 'Flecha diagonal', 'cartera-proyectos' ),
+				'svg'   => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>',
+			),
+			'file-text'     => array(
+				'label' => __( 'Informe / Ficha', 'cartera-proyectos' ),
+				'svg'   => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>',
+			),
+			'globe'         => array(
+				'label' => __( 'Sitio Web', 'cartera-proyectos' ),
+				'svg'   => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>',
+			),
+			'download'      => array(
+				'label' => __( 'Descargar', 'cartera-proyectos' ),
+				'svg'   => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>',
+			),
+			'folder-open'   => array(
+				'label' => __( 'Portafolio', 'cartera-proyectos' ),
+				'svg'   => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>',
+			),
+			'map-pin'       => array(
+				'label' => __( 'Ubicación', 'cartera-proyectos' ),
+				'svg'   => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>',
+			),
+			'sparkles'      => array(
+				'label' => __( 'Impacto', 'cartera-proyectos' ),
+				'svg'   => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>',
+			),
+			'plus-circle'   => array(
+				'label' => __( 'Ver más', 'cartera-proyectos' ),
+				'svg'   => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>',
+			),
+			'none'          => array(
+				'label' => __( 'Sin ícono', 'cartera-proyectos' ),
+				'svg'   => '',
+			),
+		);
 	}
 
 	/**

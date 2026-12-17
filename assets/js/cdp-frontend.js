@@ -11,33 +11,90 @@
 
 	const config = window.cdpFrontendConfig;
 	const i18n = config.i18n || {};
+	const cardBtnCfg = config.cardButton || {};
 	const modalBtnCfg = config.modalButton || {};
+	const lucideIcons = config.lucideIcons || {};
 	const projectCache = new Map();
+	let leafletLoadPromise = null;
 
 	/**
-	 * Devuelve el SVG del ícono configurado para el botón del modal.
+	 * Devuelve el SVG open-source Lucide configurado para un botón.
 	 *
 	 * @param {string} iconName
 	 * @returns {string}
 	 */
 	function getModalButtonIconSvg(iconName) {
-		switch (iconName) {
-			case 'none':
-				return '';
-			case 'arrow-right':
-				return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 5l7 7-7 7"></path></svg>';
-			case 'document':
-				return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg>';
-			case 'globe':
-				return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>';
-			case 'download':
-				return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>';
-			case 'eye':
-				return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
-			case 'external':
-			default:
-				return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>';
+		if (!iconName || iconName === 'none') {
+			return '';
 		}
+		if (Object.prototype.hasOwnProperty.call(lucideIcons, iconName)) {
+			return lucideIcons[iconName] || '';
+		}
+		return lucideIcons['external-link'] || '';
+	}
+
+	/**
+	 * Carga Leaflet CSS y JS bajo demanda solo cuando el usuario abre la vista de mapa.
+	 *
+	 * @returns {Promise<any>}
+	 */
+	function ensureLeafletLoaded() {
+		if (window.L) {
+			return Promise.resolve(window.L);
+		}
+		if (leafletLoadPromise) {
+			return leafletLoadPromise;
+		}
+
+		leafletLoadPromise = new Promise((resolve, reject) => {
+			const leafletCfg = config.leaflet || {};
+			const cssUrl = leafletCfg.cssUrl || 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+			const jsUrl = leafletCfg.jsUrl || 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+
+			if (!document.querySelector('link[data-cdp-leaflet-css]')) {
+				const link = document.createElement('link');
+				link.rel = 'stylesheet';
+				link.href = cssUrl;
+				link.setAttribute('data-cdp-leaflet-css', '1');
+				document.head.appendChild(link);
+			}
+
+			const script = document.createElement('script');
+			script.src = jsUrl;
+			script.async = true;
+			script.onload = () => (window.L ? resolve(window.L) : reject(new Error('Leaflet failed')));
+			script.onerror = () => reject(new Error('Leaflet network error'));
+			document.head.appendChild(script);
+		});
+
+		return leafletLoadPromise;
+	}
+
+	/**
+	 * Detecta imágenes verticales (incluidos SVGs) en tarjetas y activa el diseño horizontal.
+	 *
+	 * @param {HTMLElement} container
+	 */
+	function detectPortraitCards(container) {
+		if (!container) {
+			return;
+		}
+		container.querySelectorAll('.cdp-card').forEach((card) => {
+			const img = card.querySelector('.cdp-card__img');
+			if (!img) {
+				return;
+			}
+			const checkOrientation = () => {
+				if (img.naturalWidth > 0 && img.naturalHeight > img.naturalWidth) {
+					card.classList.add('cdp-card--portrait');
+				}
+			};
+			if (img.complete) {
+				checkOrientation();
+			} else {
+				img.addEventListener('load', checkOrientation, { once: true });
+			}
+		});
 	}
 
 	/**
@@ -97,9 +154,13 @@
 		const resetBtn = catalog.querySelector('[data-cdp-reset]');
 
 		const pillButtons = catalog.querySelectorAll('[data-cdp-linea]');
+		const viewButtons = catalog.querySelectorAll('[data-cdp-view]');
 		const lugarSelect = catalog.querySelector('[data-cdp-lugar]');
 		const estadoSelect = catalog.querySelector('[data-cdp-estado]');
 		const searchInput = catalog.querySelector('[data-cdp-busqueda]');
+		const mapStage = catalog.querySelector('[data-cdp-map-stage]');
+		const mapCanvas = catalog.querySelector('[data-cdp-map-canvas]');
+		const mapSidebar = catalog.querySelector('[data-cdp-map-sidebar]');
 
 		const state = {
 			linea: catalog.dataset.linea || '',
@@ -109,10 +170,247 @@
 			orden: catalog.dataset.orden || 'DESC',
 			por_pagina: parseInt(catalog.dataset.porPagina || '12', 10),
 			pagina: 1,
+			view: 'cards',
 		};
 
 		let activeController = null;
 		let debounceTimer = null;
+		let mapInstance = null;
+		let mapMarkersLayer = null;
+		let currentLocations = [];
+
+		function renderMapSidebar(locations, activeSlug) {
+			if (!mapSidebar) {
+				return;
+			}
+			if (!Array.isArray(locations) || locations.length === 0) {
+				mapSidebar.innerHTML =
+					'<h3 class="cdp-map-sidebar__heading">' +
+					escapeHtml(i18n.mapPlacesTitle || 'Lugares de intervención en Perú') +
+					'</h3><p class="cdp-map-sidebar__empty">' +
+					escapeHtml(i18n.mapEmpty || 'No hay lugares geolocalizados para los filtros actuales.') +
+					'</p>';
+				return;
+			}
+
+			const selectedLoc =
+				locations.find((loc) => loc.slug === activeSlug) || locations[0];
+
+			const pillsHtml = locations
+				.map(
+					(loc) =>
+						'<button type="button" class="cdp-map-loc-btn ' +
+						(loc.slug === selectedLoc.slug ? 'is-active' : '') +
+						'" data-cdp-map-loc="' +
+						escapeHtml(loc.slug) +
+						'"><span>' +
+						escapeHtml(loc.nombre) +
+						'</span><span class="cdp-map-loc-count">' +
+						escapeHtml(loc.proyectos.length) +
+						'</span></button>'
+				)
+				.join('');
+
+			const btnLabel = cardBtnCfg.text || 'VISTA RÁPIDA';
+			const projectsHtml = selectedLoc.proyectos
+				.map((proj) => {
+					const useExternal = proj.comportamiento_boton === 'url' && proj.url_externa;
+					const actionHtml = useExternal
+						? '<a href="' +
+						  escapeHtml(proj.url_externa) +
+						  '" target="_blank" rel="noopener noreferrer" class="cdp-map-project-btn">' +
+						  escapeHtml(btnLabel) +
+						  '</a>'
+						: '<button type="button" class="cdp-map-project-btn" data-cdp-open-modal="' +
+						  escapeHtml(proj.id) +
+						  '">' +
+						  escapeHtml(btnLabel) +
+						  '</button>';
+
+					return (
+						'<div class="cdp-map-project-item">' +
+						(proj.portada ? '<img src="' + escapeHtml(proj.portada) + '" alt="' + escapeHtml(proj.titulo) + '" loading="lazy" />' : '') +
+						'<div class="cdp-map-project-info">' +
+						'<h4>' +
+						escapeHtml(proj.titulo) +
+						'</h4>' +
+						'<div class="cdp-map-project-meta">' +
+						escapeHtml([proj.linea, proj.periodo, proj.estado_label].filter(Boolean).join(' · ')) +
+						'</div>' +
+						actionHtml +
+						'</div>' +
+						'</div>'
+					);
+				})
+				.join('');
+
+			mapSidebar.innerHTML =
+				'<h3 class="cdp-map-sidebar__heading">' +
+				escapeHtml(i18n.mapPlacesTitle || 'Lugares de intervención en Perú') +
+				'</h3>' +
+				'<div class="cdp-map-loc-pills">' +
+				pillsHtml +
+				'</div>' +
+				'<div class="cdp-map-project-list">' +
+				projectsHtml +
+				'</div>';
+		}
+
+		async function fetchAndRenderMap() {
+			if (!mapStage || !mapCanvas) {
+				return;
+			}
+			if (mapSidebar) {
+				mapSidebar.innerHTML =
+					'<p class="cdp-map-sidebar__empty">' +
+					escapeHtml(i18n.loadingMap || 'Cargando mapa del Perú...') +
+					'</p>';
+			}
+
+			try {
+				const L = await ensureLeafletLoaded();
+
+				if (!mapInstance) {
+					mapInstance = L.map(mapCanvas, {
+						center: [-9.19, -75.0152],
+						zoom: 5,
+						scrollWheelZoom: true,
+					});
+
+					L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+						attribution: '&copy; OpenStreetMap &copy; CARTO',
+						maxZoom: 18,
+					}).addTo(mapInstance);
+
+					mapMarkersLayer = L.layerGroup().addTo(mapInstance);
+				}
+
+				const formData = new FormData();
+				formData.append('action', 'cdp_mapa_proyectos');
+				formData.append('nonce', config.nonce);
+				formData.append('linea', state.linea);
+				formData.append('lugar', state.lugar);
+				formData.append('estado', state.estado);
+				formData.append('busqueda', state.busqueda);
+				formData.append('orden', state.orden);
+
+				const response = await fetch(config.ajaxUrl, {
+					method: 'POST',
+					credentials: 'same-origin',
+					body: formData,
+				});
+
+				const payload = await response.json();
+				if (!payload || !payload.success || !payload.data) {
+					throw new Error('Invalid map payload');
+				}
+
+				currentLocations = payload.data.locations || [];
+				mapMarkersLayer.clearLayers();
+
+				if (countEl) {
+					const total = Number(payload.data.total || 0);
+					countEl.textContent = total + ' ' + (total === 1 ? 'proyecto' : 'proyectos');
+				}
+
+				const bounds = [];
+				currentLocations.forEach((loc) => {
+					const icon = L.divIcon({
+						className: 'cdp-leaflet-pin-wrap',
+						html: '<div class="cdp-map-marker">' + escapeHtml(loc.proyectos.length) + '</div>',
+						iconSize: [34, 34],
+						iconAnchor: [17, 17],
+					});
+
+					const marker = L.marker([loc.lat, loc.lng], { icon: icon }).addTo(mapMarkersLayer);
+					marker.bindTooltip(escapeHtml(loc.nombre) + ' (' + loc.proyectos.length + ')', {
+						direction: 'top',
+						offset: [0, -14],
+					});
+					marker.on('click', () => {
+						renderMapSidebar(currentLocations, loc.slug);
+					});
+					bounds.push([loc.lat, loc.lng]);
+				});
+
+				renderMapSidebar(currentLocations, currentLocations[0] ? currentLocations[0].slug : '');
+
+				window.setTimeout(() => {
+					mapInstance.invalidateSize();
+					if (bounds.length === 1) {
+						mapInstance.setView(bounds[0], 11);
+					} else if (bounds.length > 1) {
+						mapInstance.fitBounds(bounds, { padding: [36, 36], maxZoom: 11 });
+					} else {
+						mapInstance.setView([-9.19, -75.0152], 5);
+					}
+				}, 80);
+			} catch (error) {
+				if (mapSidebar) {
+					mapSidebar.innerHTML =
+						'<p class="cdp-map-sidebar__empty">' +
+						escapeHtml(i18n.errorGeneric || 'No se pudo cargar el mapa.') +
+						'</p>';
+				}
+			}
+		}
+
+		if (mapSidebar) {
+			mapSidebar.addEventListener('click', (event) => {
+				const locBtn = event.target.closest('[data-cdp-map-loc]');
+				if (!locBtn) {
+					return;
+				}
+				const slug = locBtn.dataset.cdpMapLoc || '';
+				const found = currentLocations.find((item) => item.slug === slug);
+				if (found && mapInstance) {
+					renderMapSidebar(currentLocations, slug);
+					mapInstance.flyTo([found.lat, found.lng], 11, { duration: 0.65 });
+				}
+			});
+		}
+
+		function refreshCurrentView(scrollToTop) {
+			updateResetVisibility();
+			if (state.view === 'map') {
+				fetchAndRenderMap();
+			} else {
+				fetchProjects(scrollToTop);
+			}
+		}
+
+		viewButtons.forEach((btn) => {
+			btn.addEventListener('click', () => {
+				const targetView = btn.dataset.cdpView === 'map' ? 'map' : 'cards';
+				if (targetView === state.view) {
+					return;
+				}
+				state.view = targetView;
+
+				viewButtons.forEach((item) => {
+					const active = item === btn;
+					item.classList.toggle('is-active', active);
+					item.setAttribute('aria-pressed', active ? 'true' : 'false');
+				});
+
+				const isMap = targetView === 'map';
+				if (stage) {
+					stage.hidden = isMap;
+				}
+				if (pagination) {
+					pagination.hidden = isMap;
+				}
+				if (mapStage) {
+					mapStage.hidden = !isMap;
+				}
+
+				if (isMap) {
+					fetchAndRenderMap();
+				} else {
+					fetchProjects(false);
+				}
+			});
+		});
 
 		function updateResetVisibility() {
 			if (!resetBtn) {
@@ -171,6 +469,7 @@
 
 				if (grid) {
 					grid.innerHTML = payload.data.html || '';
+					detectPortraitCards(grid);
 				}
 				if (pagination) {
 					pagination.innerHTML = payload.data.pagination || '';
@@ -212,7 +511,7 @@
 
 				state.linea = btn.dataset.cdpLinea || '';
 				state.pagina = 1;
-				fetchProjects(false);
+				refreshCurrentView(false);
 			});
 		});
 
@@ -221,7 +520,7 @@
 			lugarSelect.addEventListener('change', () => {
 				state.lugar = lugarSelect.value || '';
 				state.pagina = 1;
-				fetchProjects(false);
+				refreshCurrentView(false);
 			});
 		}
 
@@ -230,7 +529,7 @@
 			estadoSelect.addEventListener('change', () => {
 				state.estado = estadoSelect.value || '';
 				state.pagina = 1;
-				fetchProjects(false);
+				refreshCurrentView(false);
 			});
 		}
 
@@ -241,7 +540,7 @@
 				debounceTimer = window.setTimeout(() => {
 					state.busqueda = searchInput.value.trim();
 					state.pagina = 1;
-					fetchProjects(false);
+					refreshCurrentView(false);
 				}, 320);
 			});
 		}
@@ -270,7 +569,7 @@
 					searchInput.value = '';
 				}
 
-				fetchProjects(false);
+				refreshCurrentView(false);
 			});
 		}
 
@@ -291,6 +590,7 @@
 		}
 
 		updateResetVisibility();
+		detectPortraitCards(grid);
 	}
 
 	/**
@@ -302,6 +602,7 @@
 			return;
 		}
 
+		const modalDialog = modal.querySelector('.cdp-modal__dialog');
 		const modalBody = modal.querySelector('[data-cdp-modal-body]');
 		const closeTriggers = modal.querySelectorAll('[data-cdp-close-modal]');
 		let lastFocusedEl = null;
@@ -309,6 +610,9 @@
 		function closeModal() {
 			modal.hidden = true;
 			document.body.classList.remove('cdp-modal-open');
+			if (modalDialog) {
+				modalDialog.classList.remove('cdp-modal__dialog--portrait');
+			}
 			if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
 				lastFocusedEl.focus();
 			}
@@ -446,7 +750,15 @@
 					'</div>';
 			}
 
+			const isPortrait = Boolean(data.is_portrait && data.portada);
+			if (modalDialog) {
+				modalDialog.classList.toggle('cdp-modal__dialog--portrait', isPortrait);
+			}
+
 			modalBody.innerHTML =
+				'<div class="cdp-modal__layout ' +
+				(isPortrait ? 'cdp-modal__layout--portrait' : '') +
+				'" data-cdp-modal-layout>' +
 				heroHtml +
 				'<div class="cdp-modal__body">' +
 				'<div class="cdp-modal__tags">' +
@@ -459,7 +771,27 @@
 				metaGridHtml +
 				odsHtml +
 				ctaHtml +
+				'</div>' +
 				'</div>';
+
+			// Detección dinámica para SVGs o imágenes verticales al cargar en el popup.
+			const heroImg = modalBody.querySelector('.cdp-modal__hero img');
+			const layoutEl = modalBody.querySelector('[data-cdp-modal-layout]');
+			if (heroImg && layoutEl) {
+				const syncPortraitModal = () => {
+					if (heroImg.naturalWidth > 0 && heroImg.naturalHeight > heroImg.naturalWidth) {
+						layoutEl.classList.add('cdp-modal__layout--portrait');
+						if (modalDialog) {
+							modalDialog.classList.add('cdp-modal__dialog--portrait');
+						}
+					}
+				};
+				if (heroImg.complete) {
+					syncPortraitModal();
+				} else {
+					heroImg.addEventListener('load', syncPortraitModal, { once: true });
+				}
+			}
 		}
 
 		async function openProjectModal(projectId, triggerEl) {

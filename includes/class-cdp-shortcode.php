@@ -66,18 +66,25 @@ class CDP_Shortcode {
 		$cover_height = 'custom' === $cover_mode ? ( (int) $settings['portada_altura'] ) . 'px' : 'auto';
 
 		$custom_css = sprintf(
-			':root { --cdp-primary: %1$s; --cdp-accent: %2$s; --cdp-bg: %3$s; --cdp-radius: %4$dpx; --cdp-title-size: %5$dpx; --cdp-title-color: %6$s; --cdp-title-hover: %7$s; --cdp-cover-aspect: %8$s; --cdp-cover-height: %9$s; --cdp-cover-fit: %10$s; --cdp-cover-bg: %11$s; --cdp-modal-btn-bg: %12$s; --cdp-modal-btn-color: %13$s; --cdp-modal-btn-icon-color: %14$s; }',
+			':root { --cdp-primary: %1$s; --cdp-accent: %2$s; --cdp-bg: %3$s; --cdp-radius: %4$dpx; --cdp-title-size: %5$dpx; --cdp-title-weight: %6$s; --cdp-title-color: %7$s; --cdp-title-hover: %8$s; --cdp-cover-aspect: %9$s; --cdp-cover-height: %10$s; --cdp-cover-fit: %11$s; --cdp-cover-bg: %12$s; --cdp-ods-card-size: %13$dpx; --cdp-ods-modal-size: %14$dpx; --cdp-card-btn-bg: %15$s; --cdp-card-btn-hover-bg: %16$s; --cdp-card-btn-color: %17$s; --cdp-card-btn-icon-color: %18$s; --cdp-modal-btn-bg: %19$s; --cdp-modal-btn-color: %20$s; --cdp-modal-btn-icon-color: %21$s; }',
 			esc_attr( (string) $settings['color_primario'] ),
 			esc_attr( (string) $settings['color_acento'] ),
 			esc_attr( (string) $settings['color_fondo'] ),
 			(int) $settings['radio_bordes'],
 			(int) $settings['titulo_tamano'],
+			esc_attr( (string) $settings['titulo_peso'] ),
 			esc_attr( (string) $settings['titulo_color'] ),
 			esc_attr( (string) $settings['titulo_hover'] ),
 			esc_attr( $cover_aspect ),
 			esc_attr( $cover_height ),
 			esc_attr( (string) $settings['portada_ajuste'] ),
 			esc_attr( (string) $settings['portada_fondo'] ),
+			(int) $settings['ods_tamano_tarjeta'],
+			(int) $settings['ods_tamano_popup'],
+			esc_attr( (string) $settings['card_btn_bg'] ),
+			esc_attr( (string) $settings['card_btn_hover_bg'] ),
+			esc_attr( (string) $settings['card_btn_color'] ),
+			esc_attr( (string) $settings['card_btn_icono_color'] ),
 			esc_attr( (string) $settings['modal_btn_bg'] ),
 			esc_attr( (string) $settings['modal_btn_color'] ),
 			esc_attr( (string) $settings['modal_btn_icono_color'] )
@@ -86,35 +93,55 @@ class CDP_Shortcode {
 
 		wp_enqueue_script( 'cdp-frontend-js' );
 
+		$lucide_map = array();
+		foreach ( CDP_Plugin::get_lucide_icons() as $key => $icon_data ) {
+			$lucide_map[ $key ] = $icon_data['svg'];
+		}
+
 		wp_localize_script(
 			'cdp-frontend-js',
 			'cdpFrontendConfig',
 			array(
-				'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
-				'nonce'       => wp_create_nonce( 'cdp_frontend_nonce' ),
-				'modalButton' => array(
+				'ajaxUrl'          => admin_url( 'admin-ajax.php' ),
+				'nonce'            => wp_create_nonce( 'cdp_frontend_nonce' ),
+				'portraitPosition' => (string) $settings['portada_posicion_vertical'],
+				'lucideIcons'      => $lucide_map,
+				'leaflet'          => array(
+					'cssUrl' => 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
+					'jsUrl'  => 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+				),
+				'cardButton'       => array(
+					'text' => (string) $settings['card_btn_texto'],
+					'size' => (string) $settings['card_btn_tamano'],
+					'icon' => (string) $settings['card_btn_icono'],
+				),
+				'modalButton'      => array(
 					'text'      => (string) $settings['modal_btn_texto'],
 					'size'      => (string) $settings['modal_btn_tamano'],
 					'icon'      => (string) $settings['modal_btn_icono'],
 					'iconColor' => (string) $settings['modal_btn_icono_color'],
 				),
-				'i18n'        => array(
-					'loading'       => __( 'Cargando proyectos...', 'cartera-proyectos' ),
-					'loadingDetail' => __( 'Cargando ficha técnica...', 'cartera-proyectos' ),
-					'errorGeneric'  => __( 'No se pudo cargar la información. Inténtalo nuevamente.', 'cartera-proyectos' ),
-					'emptyTitle'    => __( 'Sin resultados', 'cartera-proyectos' ),
-					'emptyMessage'  => __( 'No encontramos proyectos que coincidan con los filtros seleccionados.', 'cartera-proyectos' ),
-					'projectsFound' => __( 'proyectos encontrados', 'cartera-proyectos' ),
-					'projectFound'  => __( 'proyecto encontrado', 'cartera-proyectos' ),
-					'visitExternal' => (string) $settings['modal_btn_texto'],
-					'closeModal'    => __( 'Cerrar ficha técnica', 'cartera-proyectos' ),
-					'ejecutor'      => __( 'Ejecutor', 'cartera-proyectos' ),
-					'coEjecutor'    => __( 'Co-ejecutor', 'cartera-proyectos' ),
-					'apoyo'         => __( 'Con el apoyo de', 'cartera-proyectos' ),
-					'auspicio'      => __( 'Con el auspicio de', 'cartera-proyectos' ),
-					'periodo'       => __( 'Temporalidad', 'cartera-proyectos' ),
-					'odsTitle'      => __( 'Objetivos de Desarrollo Sostenible (ODS) Vinculados', 'cartera-proyectos' ),
-					'description'   => __( 'Descripción del Proyecto', 'cartera-proyectos' ),
+				'i18n'             => array(
+					'loading'        => __( 'Cargando proyectos...', 'cartera-proyectos' ),
+					'loadingDetail'  => __( 'Cargando ficha técnica...', 'cartera-proyectos' ),
+					'loadingMap'     => __( 'Cargando mapa del Perú...', 'cartera-proyectos' ),
+					'mapEmpty'       => __( 'No hay lugares geolocalizados para los filtros actuales.', 'cartera-proyectos' ),
+					'mapSidebarHint' => __( 'Haz clic en un marcador o lugar para ver sus proyectos.', 'cartera-proyectos' ),
+					'mapPlacesTitle' => __( 'Lugares de intervención en Perú', 'cartera-proyectos' ),
+					'errorGeneric'   => __( 'No se pudo cargar la información. Inténtalo nuevamente.', 'cartera-proyectos' ),
+					'emptyTitle'     => __( 'Sin resultados', 'cartera-proyectos' ),
+					'emptyMessage'   => __( 'No encontramos proyectos que coincidan con los filtros seleccionados.', 'cartera-proyectos' ),
+					'projectsFound'  => __( 'proyectos encontrados', 'cartera-proyectos' ),
+					'projectFound'   => __( 'proyecto encontrado', 'cartera-proyectos' ),
+					'visitExternal'  => (string) $settings['modal_btn_texto'],
+					'closeModal'     => __( 'Cerrar ficha técnica', 'cartera-proyectos' ),
+					'ejecutor'       => __( 'Ejecutor', 'cartera-proyectos' ),
+					'coEjecutor'     => __( 'Co-ejecutor', 'cartera-proyectos' ),
+					'apoyo'          => __( 'Con el apoyo de', 'cartera-proyectos' ),
+					'auspicio'       => __( 'Con el auspicio de', 'cartera-proyectos' ),
+					'periodo'        => __( 'Temporalidad', 'cartera-proyectos' ),
+					'odsTitle'       => __( 'Objetivos de Desarrollo Sostenible (ODS) Vinculados', 'cartera-proyectos' ),
+					'description'    => __( 'Descripción del Proyecto', 'cartera-proyectos' ),
 				),
 			)
 		);
@@ -183,15 +210,16 @@ class CDP_Shortcode {
 			)
 		);
 
-		$instance_id = wp_unique_id( 'cdp-catalog-' );
-		$cover_mode  = (string) $settings['portada_proporcion'];
-		$cover_class = 'auto' === $cover_mode ? 'cdp-cover-mode--auto' : ( 'custom' === $cover_mode ? 'cdp-cover-mode--custom' : 'cdp-cover-mode--ratio' );
+		$instance_id  = wp_unique_id( 'cdp-catalog-' );
+		$cover_mode   = (string) $settings['portada_proporcion'];
+		$cover_class  = 'auto' === $cover_mode ? 'cdp-cover-mode--auto' : ( 'custom' === $cover_mode ? 'cdp-cover-mode--custom' : 'cdp-cover-mode--ratio' );
+		$portrait_pos = 'right' === (string) $settings['portada_posicion_vertical'] ? 'cdp-portrait-pos--right' : 'cdp-portrait-pos--left';
 
 		ob_start();
 		?>
 		<section
 			id="<?php echo esc_attr( $instance_id ); ?>"
-			class="cdp-catalog <?php echo esc_attr( $cover_class ); ?>"
+			class="cdp-catalog <?php echo esc_attr( $cover_class . ' ' . $portrait_pos ); ?>"
 			data-cdp-catalog
 			data-orden="<?php echo esc_attr( $orden ); ?>"
 			data-por-pagina="<?php echo esc_attr( (string) $por_pagina ); ?>"
@@ -201,29 +229,43 @@ class CDP_Shortcode {
 		>
 			<?php if ( $mostrar_filtros ) : ?>
 				<div class="cdp-filters" role="search" aria-label="<?php esc_attr_e( 'Filtros de Cartera de Proyectos', 'cartera-proyectos' ); ?>">
-					<!-- Píldoras de Líneas de Acción -->
-					<div class="cdp-filter-pills" role="group" aria-label="<?php esc_attr_e( 'Filtrar por Línea de Acción', 'cartera-proyectos' ); ?>">
-						<button
-							type="button"
-							class="cdp-pill <?php echo '' === $linea_inicial ? 'is-active' : ''; ?>"
-							data-cdp-linea=""
-							aria-pressed="<?php echo '' === $linea_inicial ? 'true' : 'false'; ?>"
-						>
-							<?php esc_html_e( 'Todas', 'cartera-proyectos' ); ?>
-						</button>
-						<?php if ( ! is_wp_error( $lineas ) && ! empty( $lineas ) ) : ?>
-							<?php foreach ( $lineas as $linea ) : ?>
-								<?php $is_active = ( $linea_inicial === $linea->slug ); ?>
-								<button
-									type="button"
-									class="cdp-pill <?php echo $is_active ? 'is-active' : ''; ?>"
-									data-cdp-linea="<?php echo esc_attr( $linea->slug ); ?>"
-									aria-pressed="<?php echo $is_active ? 'true' : 'false'; ?>"
-								>
-									<?php echo esc_html( $linea->name ); ?>
-								</button>
-							<?php endforeach; ?>
-						<?php endif; ?>
+					<div class="cdp-filters-top">
+						<!-- Píldoras de Líneas de Acción -->
+						<div class="cdp-filter-pills" role="group" aria-label="<?php esc_attr_e( 'Filtrar por Línea de Acción', 'cartera-proyectos' ); ?>">
+							<button
+								type="button"
+								class="cdp-pill <?php echo '' === $linea_inicial ? 'is-active' : ''; ?>"
+								data-cdp-linea=""
+								aria-pressed="<?php echo '' === $linea_inicial ? 'true' : 'false'; ?>"
+							>
+								<?php esc_html_e( 'Todas', 'cartera-proyectos' ); ?>
+							</button>
+							<?php if ( ! is_wp_error( $lineas ) && ! empty( $lineas ) ) : ?>
+								<?php foreach ( $lineas as $linea ) : ?>
+									<?php $is_active = ( $linea_inicial === $linea->slug ); ?>
+									<button
+										type="button"
+										class="cdp-pill <?php echo $is_active ? 'is-active' : ''; ?>"
+										data-cdp-linea="<?php echo esc_attr( $linea->slug ); ?>"
+										aria-pressed="<?php echo $is_active ? 'true' : 'false'; ?>"
+									>
+										<?php echo esc_html( $linea->name ); ?>
+									</button>
+								<?php endforeach; ?>
+							<?php endif; ?>
+						</div>
+
+						<!-- Selector de vista: Tarjetas vs Mapa del Perú -->
+						<div class="cdp-view-switcher" role="group" aria-label="<?php esc_attr_e( 'Cambiar vista del catálogo', 'cartera-proyectos' ); ?>">
+							<button type="button" class="cdp-view-btn is-active" data-cdp-view="cards" aria-pressed="true">
+								<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+								<span><?php esc_html_e( 'Tarjetas', 'cartera-proyectos' ); ?></span>
+							</button>
+							<button type="button" class="cdp-view-btn" data-cdp-view="map" aria-pressed="false">
+								<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>
+								<span><?php esc_html_e( 'Ver proyectos en mapa', 'cartera-proyectos' ); ?></span>
+							</button>
+						</div>
 					</div>
 
 					<!-- Controles compactos: Lugar, Estado, Búsqueda y contador -->
@@ -310,6 +352,18 @@ class CDP_Shortcode {
 						echo self::render_empty_state();
 					}
 					?>
+				</div>
+			</div>
+
+			<!-- Vista Alternativa: Mapa Interactivo del Perú -->
+			<div class="cdp-map-stage" data-cdp-map-stage hidden>
+				<div class="cdp-map-layout">
+					<div class="cdp-map-canvas-wrap">
+						<div class="cdp-map-canvas" data-cdp-map-canvas aria-label="<?php esc_attr_e( 'Mapa interactivo de proyectos en el Perú', 'cartera-proyectos' ); ?>"></div>
+					</div>
+					<aside class="cdp-map-sidebar" data-cdp-map-sidebar>
+						<div class="cdp-map-sidebar__empty"><?php esc_html_e( 'Cargando mapa del Perú...', 'cartera-proyectos' ); ?></div>
+					</aside>
 				</div>
 			</div>
 
@@ -436,12 +490,34 @@ class CDP_Shortcode {
 			? get_the_excerpt( $post_id )
 			: wp_trim_words( wp_strip_all_tags( (string) $post->post_content ), 24, '...' );
 
-		$thumb_url = get_the_post_thumbnail_url( $post_id, 'large' );
-		$use_url   = ( 'url' === $meta['comportamiento_boton'] && '' !== $meta['url_externa'] );
+		$thumb_id    = get_post_thumbnail_id( $post_id );
+		$thumb_url   = get_the_post_thumbnail_url( $post_id, 'large' );
+		$is_portrait = false;
+		if ( $thumb_id ) {
+			$img_meta = wp_get_attachment_image_src( (int) $thumb_id, 'full' );
+			if ( is_array( $img_meta ) && ! empty( $img_meta[1] ) && ! empty( $img_meta[2] ) && (int) $img_meta[2] > (int) $img_meta[1] ) {
+				$is_portrait = true;
+			}
+		}
+
+		$use_url        = ( 'url' === $meta['comportamiento_boton'] && '' !== $meta['url_externa'] );
+		$card_btn_text  = (string) ( $settings['card_btn_texto'] ?? __( 'VISTA RÁPIDA', 'cartera-proyectos' ) );
+		$card_btn_size  = in_array( (string) ( $settings['card_btn_tamano'] ?? 'md' ), array( 'sm', 'md', 'lg' ), true ) ? (string) $settings['card_btn_tamano'] : 'md';
+		$lucide_icons   = CDP_Plugin::get_lucide_icons();
+		$card_icon_key  = (string) ( $settings['card_btn_icono'] ?? 'eye' );
+		$card_icon_svg  = isset( $lucide_icons[ $card_icon_key ]['svg'] ) ? $lucide_icons[ $card_icon_key ]['svg'] : '';
+
+		$card_classes = array( 'cdp-card' );
+		if ( $is_finalizado ) {
+			$card_classes[] = 'cdp-card--finalizado';
+		}
+		if ( $is_portrait ) {
+			$card_classes[] = 'cdp-card--portrait';
+		}
 
 		ob_start();
 		?>
-		<article class="cdp-card <?php echo $is_finalizado ? 'cdp-card--finalizado' : ''; ?>">
+		<article class="<?php echo esc_attr( implode( ' ', $card_classes ) ); ?>">
 			<div class="cdp-card__media">
 				<?php if ( $thumb_url ) : ?>
 					<img
@@ -558,25 +634,33 @@ class CDP_Shortcode {
 							href="<?php echo esc_url( $meta['url_externa'] ); ?>"
 							target="_blank"
 							rel="noopener noreferrer"
-							class="cdp-btn-proyecto"
+							class="cdp-btn-proyecto cdp-btn-proyecto--<?php echo esc_attr( $card_btn_size ); ?>"
 						>
-							<span><?php esc_html_e( 'VER PROYECTO', 'cartera-proyectos' ); ?></span>
-							<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-								<path d="M7 17L17 7"></path>
-								<path d="M7 7h10v10"></path>
-							</svg>
+							<span><?php echo esc_html( $card_btn_text ); ?></span>
+							<?php if ( '' !== $card_icon_svg ) : ?>
+								<span class="cdp-btn-proyecto__icon">
+									<?php
+									// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG estático del catálogo Lucide interno.
+									echo $card_icon_svg;
+									?>
+								</span>
+							<?php endif; ?>
 						</a>
 					<?php else : ?>
 						<button
 							type="button"
-							class="cdp-btn-proyecto"
+							class="cdp-btn-proyecto cdp-btn-proyecto--<?php echo esc_attr( $card_btn_size ); ?>"
 							data-cdp-open-modal="<?php echo esc_attr( (string) $post_id ); ?>"
 						>
-							<span><?php esc_html_e( 'VER PROYECTO', 'cartera-proyectos' ); ?></span>
-							<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-								<path d="M5 12h14"></path>
-								<path d="M13 5l7 7-7 7"></path>
-							</svg>
+							<span><?php echo esc_html( $card_btn_text ); ?></span>
+							<?php if ( '' !== $card_icon_svg ) : ?>
+								<span class="cdp-btn-proyecto__icon">
+									<?php
+									// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG estático del catálogo Lucide interno.
+									echo $card_icon_svg;
+									?>
+								</span>
+							<?php endif; ?>
 						</button>
 					<?php endif; ?>
 				</div>
@@ -677,10 +761,12 @@ class CDP_Shortcode {
 	 * @return void
 	 */
 	private static function render_modal_shell(): void {
+		$settings     = CDP_Plugin::get_settings();
+		$portrait_pos = 'right' === (string) $settings['portada_posicion_vertical'] ? 'cdp-portrait-pos--right' : 'cdp-portrait-pos--left';
 		?>
 		<div
 			id="cdp-project-modal"
-			class="cdp-modal"
+			class="cdp-modal <?php echo esc_attr( $portrait_pos ); ?>"
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="cdp-modal-title"

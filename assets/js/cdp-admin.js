@@ -301,10 +301,31 @@
 		});
 	}
 
+	/**
+	 * Actualiza el estado visual del selector gráfico de íconos Lucide.
+	 */
+	function initIconPickers() {
+		document.querySelectorAll('[data-cdp-icon-picker]').forEach((grid) => {
+			const radios = grid.querySelectorAll('input[type="radio"]');
+			radios.forEach((radio) => {
+				radio.addEventListener('change', () => {
+					grid.querySelectorAll('.cdp-icon-option').forEach((opt) => {
+						opt.classList.remove('is-selected');
+					});
+					const parentLabel = radio.closest('.cdp-icon-option');
+					if (parentLabel) {
+						parentLabel.classList.add('is-selected');
+					}
+				});
+			});
+		});
+	}
+
 	document.addEventListener('DOMContentLoaded', () => {
 		initMetabox();
 		initLogosPickers();
 		initOdsIconUploaders();
+		initIconPickers();
 		initSettingsPage();
 		initShortcodeCopy();
 	});
