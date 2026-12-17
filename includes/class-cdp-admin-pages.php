@@ -78,6 +78,49 @@ class CDP_Admin_Pages {
 		$radio = isset( $input['radio_bordes'] ) ? absint( $input['radio_bordes'] ) : 14;
 		$radio = min( max( $radio, 0 ), 32 );
 
+		$titulo_tamano = isset( $input['titulo_tamano'] ) ? absint( $input['titulo_tamano'] ) : 18;
+		$titulo_tamano = min( max( $titulo_tamano, 12 ), 40 );
+
+		$portada_proporcion = isset( $input['portada_proporcion'] ) ? sanitize_text_field( (string) $input['portada_proporcion'] ) : '16/10';
+		if ( ! in_array( $portada_proporcion, array( 'auto', '16/10', '16/9', '4/3', '1/1', 'custom' ), true ) ) {
+			$portada_proporcion = '16/10';
+		}
+
+		$portada_altura = isset( $input['portada_altura'] ) ? absint( $input['portada_altura'] ) : 220;
+		$portada_altura = min( max( $portada_altura, 100 ), 600 );
+
+		$portada_ajuste = isset( $input['portada_ajuste'] ) ? sanitize_key( (string) $input['portada_ajuste'] ) : 'cover';
+		if ( ! in_array( $portada_ajuste, array( 'cover', 'contain' ), true ) ) {
+			$portada_ajuste = 'cover';
+		}
+
+		$ods_icons = array();
+		if ( isset( $input['ods_icons'] ) && is_array( $input['ods_icons'] ) ) {
+			for ( $i = 1; $i <= 17; $i++ ) {
+				if ( ! empty( $input['ods_icons'][ $i ] ) ) {
+					$clean_url = esc_url_raw( trim( (string) $input['ods_icons'][ $i ] ) );
+					if ( '' !== $clean_url ) {
+						$ods_icons[ $i ] = $clean_url;
+					}
+				}
+			}
+		}
+
+		$modal_btn_texto = isset( $input['modal_btn_texto'] ) ? sanitize_text_field( (string) $input['modal_btn_texto'] ) : '';
+		if ( '' === $modal_btn_texto ) {
+			$modal_btn_texto = __( 'Ir al sitio / informe del proyecto', 'cartera-proyectos' );
+		}
+
+		$modal_btn_tamano = isset( $input['modal_btn_tamano'] ) ? sanitize_key( (string) $input['modal_btn_tamano'] ) : 'md';
+		if ( ! in_array( $modal_btn_tamano, array( 'sm', 'md', 'lg' ), true ) ) {
+			$modal_btn_tamano = 'md';
+		}
+
+		$modal_btn_icono = isset( $input['modal_btn_icono'] ) ? sanitize_key( (string) $input['modal_btn_icono'] ) : 'external';
+		if ( ! in_array( $modal_btn_icono, array( 'external', 'arrow-right', 'document', 'globe', 'download', 'eye', 'none' ), true ) ) {
+			$modal_btn_icono = 'external';
+		}
+
 		return array(
 			'color_primario'                => CDP_Security::sanitize_hex_color_safe( (string) ( $input['color_primario'] ?? '' ), '#0F4C5C' ),
 			'color_acento'                  => CDP_Security::sanitize_hex_color_safe( (string) ( $input['color_acento'] ?? '' ), '#E36414' ),
@@ -85,6 +128,20 @@ class CDP_Admin_Pages {
 			'radio_bordes'                  => $radio,
 			'por_pagina'                    => CDP_Security::sanitize_per_page( $input['por_pagina'] ?? 12, 12 ),
 			'eliminar_datos_al_desinstalar' => ! empty( $input['eliminar_datos_al_desinstalar'] ) ? 1 : 0,
+			'titulo_tamano'                 => $titulo_tamano,
+			'titulo_color'                  => CDP_Security::sanitize_hex_color_safe( (string) ( $input['titulo_color'] ?? '' ), '#0F172A' ),
+			'titulo_hover'                  => CDP_Security::sanitize_hex_color_safe( (string) ( $input['titulo_hover'] ?? '' ), '#E36414' ),
+			'portada_proporcion'            => $portada_proporcion,
+			'portada_altura'                => $portada_altura,
+			'portada_ajuste'                => $portada_ajuste,
+			'portada_fondo'                 => CDP_Security::sanitize_hex_color_safe( (string) ( $input['portada_fondo'] ?? '' ), '#F1F5F9' ),
+			'ods_icons'                     => $ods_icons,
+			'modal_btn_texto'               => $modal_btn_texto,
+			'modal_btn_tamano'              => $modal_btn_tamano,
+			'modal_btn_bg'                  => CDP_Security::sanitize_hex_color_safe( (string) ( $input['modal_btn_bg'] ?? '' ), '#E36414' ),
+			'modal_btn_color'               => CDP_Security::sanitize_hex_color_safe( (string) ( $input['modal_btn_color'] ?? '' ), '#FFFFFF' ),
+			'modal_btn_icono'               => $modal_btn_icono,
+			'modal_btn_icono_color'         => CDP_Security::sanitize_hex_color_safe( (string) ( $input['modal_btn_icono_color'] ?? '' ), '#FFFFFF' ),
 		);
 	}
 
@@ -195,6 +252,248 @@ class CDP_Admin_Pages {
 									?>
 								</p>
 							</div>
+						</div>
+
+						<hr class="cdp-divider" />
+
+						<h2><?php esc_html_e( 'Títulos de los Proyectos', 'cartera-proyectos' ); ?></h2>
+						<p class="cdp-card-lead">
+							<?php esc_html_e( 'Configura el tamaño tipográfico, color base y color al pasar el cursor (hover) de los títulos en las tarjetas.', 'cartera-proyectos' ); ?>
+						</p>
+						<div class="cdp-settings-grid cdp-settings-grid--3">
+							<div class="cdp-setting-item">
+								<label for="cdp_titulo_tamano"><?php esc_html_e( 'Tamaño del Título (px)', 'cartera-proyectos' ); ?></label>
+								<input
+									type="number"
+									id="cdp_titulo_tamano"
+									name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[titulo_tamano]"
+									min="12"
+									max="40"
+									value="<?php echo esc_attr( (string) $settings['titulo_tamano'] ); ?>"
+									class="cdp-input"
+								/>
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_titulo_color"><?php esc_html_e( 'Color del Título', 'cartera-proyectos' ); ?></label>
+								<div class="cdp-color-row">
+									<input
+										type="color"
+										id="cdp_titulo_color"
+										name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[titulo_color]"
+										value="<?php echo esc_attr( (string) $settings['titulo_color'] ); ?>"
+									/>
+									<code><?php echo esc_html( (string) $settings['titulo_color'] ); ?></code>
+								</div>
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_titulo_hover"><?php esc_html_e( 'Color Hover del Título', 'cartera-proyectos' ); ?></label>
+								<div class="cdp-color-row">
+									<input
+										type="color"
+										id="cdp_titulo_hover"
+										name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[titulo_hover]"
+										value="<?php echo esc_attr( (string) $settings['titulo_hover'] ); ?>"
+									/>
+									<code><?php echo esc_html( (string) $settings['titulo_hover'] ); ?></code>
+								</div>
+							</div>
+						</div>
+
+						<hr class="cdp-divider" />
+
+						<h2><?php esc_html_e( 'Tamaño y Adaptación de Portada (Tarjetas y Popup)', 'cartera-proyectos' ); ?></h2>
+						<p class="cdp-card-lead">
+							<?php esc_html_e( 'Ideal para imágenes fotográficas o gráficos SVG. El popup se adaptará automáticamente a la proporción de la portada.', 'cartera-proyectos' ); ?>
+						</p>
+						<div class="cdp-settings-grid">
+							<div class="cdp-setting-item">
+								<label for="cdp_portada_proporcion"><?php esc_html_e( 'Proporción / Modo de Portada', 'cartera-proyectos' ); ?></label>
+								<select
+									id="cdp_portada_proporcion"
+									name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[portada_proporcion]"
+									class="cdp-input"
+									data-cdp-cover-mode
+								>
+									<option value="auto" <?php selected( $settings['portada_proporcion'], 'auto' ); ?>><?php esc_html_e( 'Flexible / Automático (respeta tamaño real o SVG)', 'cartera-proyectos' ); ?></option>
+									<option value="16/10" <?php selected( $settings['portada_proporcion'], '16/10' ); ?>><?php esc_html_e( 'Panorámica 16:10 (defecto)', 'cartera-proyectos' ); ?></option>
+									<option value="16/9" <?php selected( $settings['portada_proporcion'], '16/9' ); ?>><?php esc_html_e( 'Widescreen 16:9', 'cartera-proyectos' ); ?></option>
+									<option value="4/3" <?php selected( $settings['portada_proporcion'], '4/3' ); ?>><?php esc_html_e( 'Clásica 4:3', 'cartera-proyectos' ); ?></option>
+									<option value="1/1" <?php selected( $settings['portada_proporcion'], '1/1' ); ?>><?php esc_html_e( 'Cuadrada 1:1', 'cartera-proyectos' ); ?></option>
+									<option value="custom" <?php selected( $settings['portada_proporcion'], 'custom' ); ?>><?php esc_html_e( 'Altura fija personalizada (px)', 'cartera-proyectos' ); ?></option>
+								</select>
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_portada_altura"><?php esc_html_e( 'Altura fija / máxima (px)', 'cartera-proyectos' ); ?></label>
+								<input
+									type="number"
+									id="cdp_portada_altura"
+									name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[portada_altura]"
+									min="100"
+									max="600"
+									value="<?php echo esc_attr( (string) $settings['portada_altura'] ); ?>"
+									class="cdp-input"
+								/>
+								<p class="cdp-field-help"><?php esc_html_e( 'Se aplica en modo "Altura fija personalizada" (ej. 220 px).', 'cartera-proyectos' ); ?></p>
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_portada_ajuste"><?php esc_html_e( 'Ajuste de la Imagen (object-fit)', 'cartera-proyectos' ); ?></label>
+								<select
+									id="cdp_portada_ajuste"
+									name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[portada_ajuste]"
+									class="cdp-input"
+								>
+									<option value="cover" <?php selected( $settings['portada_ajuste'], 'cover' ); ?>><?php esc_html_e( 'Cubrir / Recortar (cover — ideal para fotos)', 'cartera-proyectos' ); ?></option>
+									<option value="contain" <?php selected( $settings['portada_ajuste'], 'contain' ); ?>><?php esc_html_e( 'Contener completa sin recortar (contain — ideal para SVG)', 'cartera-proyectos' ); ?></option>
+								</select>
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_portada_fondo"><?php esc_html_e( 'Color de Fondo de Portada', 'cartera-proyectos' ); ?></label>
+								<div class="cdp-color-row">
+									<input
+										type="color"
+										id="cdp_portada_fondo"
+										name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[portada_fondo]"
+										value="<?php echo esc_attr( (string) $settings['portada_fondo'] ); ?>"
+									/>
+									<code><?php echo esc_html( (string) $settings['portada_fondo'] ); ?></code>
+								</div>
+							</div>
+						</div>
+
+						<hr class="cdp-divider" />
+
+						<h2><?php esc_html_e( 'Botón de Acción del Popup (Modal)', 'cartera-proyectos' ); ?></h2>
+						<p class="cdp-card-lead">
+							<?php esc_html_e( 'Personaliza el botón que aparece al final del popup cuando el proyecto tiene una URL externa configurada.', 'cartera-proyectos' ); ?>
+						</p>
+						<div class="cdp-settings-grid">
+							<div class="cdp-setting-item">
+								<label for="cdp_modal_btn_texto"><?php esc_html_e( 'Texto del Botón', 'cartera-proyectos' ); ?></label>
+								<input
+									type="text"
+									id="cdp_modal_btn_texto"
+									name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[modal_btn_texto]"
+									value="<?php echo esc_attr( (string) $settings['modal_btn_texto'] ); ?>"
+									class="cdp-input"
+								/>
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_modal_btn_tamano"><?php esc_html_e( 'Tamaño del Botón', 'cartera-proyectos' ); ?></label>
+								<select
+									id="cdp_modal_btn_tamano"
+									name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[modal_btn_tamano]"
+									class="cdp-input"
+								>
+									<option value="sm" <?php selected( $settings['modal_btn_tamano'], 'sm' ); ?>><?php esc_html_e( 'Pequeño', 'cartera-proyectos' ); ?></option>
+									<option value="md" <?php selected( $settings['modal_btn_tamano'], 'md' ); ?>><?php esc_html_e( 'Mediano (defecto)', 'cartera-proyectos' ); ?></option>
+									<option value="lg" <?php selected( $settings['modal_btn_tamano'], 'lg' ); ?>><?php esc_html_e( 'Grande', 'cartera-proyectos' ); ?></option>
+								</select>
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_modal_btn_bg"><?php esc_html_e( 'Color de Fondo del Botón', 'cartera-proyectos' ); ?></label>
+								<div class="cdp-color-row">
+									<input
+										type="color"
+										id="cdp_modal_btn_bg"
+										name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[modal_btn_bg]"
+										value="<?php echo esc_attr( (string) $settings['modal_btn_bg'] ); ?>"
+									/>
+									<code><?php echo esc_html( (string) $settings['modal_btn_bg'] ); ?></code>
+								</div>
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_modal_btn_color"><?php esc_html_e( 'Color de Texto del Botón', 'cartera-proyectos' ); ?></label>
+								<div class="cdp-color-row">
+									<input
+										type="color"
+										id="cdp_modal_btn_color"
+										name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[modal_btn_color]"
+										value="<?php echo esc_attr( (string) $settings['modal_btn_color'] ); ?>"
+									/>
+									<code><?php echo esc_html( (string) $settings['modal_btn_color'] ); ?></code>
+								</div>
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_modal_btn_icono"><?php esc_html_e( 'Ícono del Botón', 'cartera-proyectos' ); ?></label>
+								<select
+									id="cdp_modal_btn_icono"
+									name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[modal_btn_icono]"
+									class="cdp-input"
+								>
+									<option value="external" <?php selected( $settings['modal_btn_icono'], 'external' ); ?>><?php esc_html_e( 'Enlace externo (↗)', 'cartera-proyectos' ); ?></option>
+									<option value="arrow-right" <?php selected( $settings['modal_btn_icono'], 'arrow-right' ); ?>><?php esc_html_e( 'Flecha derecha (→)', 'cartera-proyectos' ); ?></option>
+									<option value="document" <?php selected( $settings['modal_btn_icono'], 'document' ); ?>><?php esc_html_e( 'Documento / Informe', 'cartera-proyectos' ); ?></option>
+									<option value="globe" <?php selected( $settings['modal_btn_icono'], 'globe' ); ?>><?php esc_html_e( 'Sitio Web (Globo)', 'cartera-proyectos' ); ?></option>
+									<option value="download" <?php selected( $settings['modal_btn_icono'], 'download' ); ?>><?php esc_html_e( 'Descarga', 'cartera-proyectos' ); ?></option>
+									<option value="eye" <?php selected( $settings['modal_btn_icono'], 'eye' ); ?>><?php esc_html_e( 'Ver detalle (Ojo)', 'cartera-proyectos' ); ?></option>
+									<option value="none" <?php selected( $settings['modal_btn_icono'], 'none' ); ?>><?php esc_html_e( 'Sin ícono', 'cartera-proyectos' ); ?></option>
+								</select>
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_modal_btn_icono_color"><?php esc_html_e( 'Color del Ícono', 'cartera-proyectos' ); ?></label>
+								<div class="cdp-color-row">
+									<input
+										type="color"
+										id="cdp_modal_btn_icono_color"
+										name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[modal_btn_icono_color]"
+										value="<?php echo esc_attr( (string) $settings['modal_btn_icono_color'] ); ?>"
+									/>
+									<code><?php echo esc_html( (string) $settings['modal_btn_icono_color'] ); ?></code>
+								</div>
+							</div>
+						</div>
+
+						<hr class="cdp-divider" />
+
+						<h2><?php esc_html_e( 'Íconos Personalizados de los 17 ODS (SVG, PNG, JPG, WEBP)', 'cartera-proyectos' ); ?></h2>
+						<p class="cdp-card-lead">
+							<?php esc_html_e( 'Sube manualmente tus íconos oficiales para cada ODS. Se mostrarán como íconos visuales tanto en las tarjetas como en el popup.', 'cartera-proyectos' ); ?>
+						</p>
+						<?php
+						$ods_catalog = CDP_Metaboxes::get_ods_catalog();
+						$ods_icons   = is_array( $settings['ods_icons'] ?? null ) ? $settings['ods_icons'] : array();
+						?>
+						<div class="cdp-ods-icons-manager">
+							<?php foreach ( $ods_catalog as $ods_num => $ods ) : ?>
+								<?php $icon_url = ! empty( $ods_icons[ $ods_num ] ) ? (string) $ods_icons[ $ods_num ] : ''; ?>
+								<div class="cdp-ods-icon-row" data-cdp-ods-uploader>
+									<div class="cdp-ods-icon-preview" style="--cdp-ods-color: <?php echo esc_attr( $ods['color'] ); ?>;" data-cdp-ods-preview>
+										<?php if ( '' !== $icon_url ) : ?>
+											<img src="<?php echo esc_url( $icon_url ); ?>" alt="<?php echo esc_attr( 'ODS ' . $ods_num ); ?>" />
+										<?php else : ?>
+											<span><?php echo esc_html( (string) $ods_num ); ?></span>
+										<?php endif; ?>
+									</div>
+									<div class="cdp-ods-icon-info">
+										<strong><?php echo esc_html( sprintf( 'ODS %d: %s', $ods_num, $ods['nombre'] ) ); ?></strong>
+										<input
+											type="hidden"
+											name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[ods_icons][<?php echo esc_attr( (string) $ods_num ); ?>]"
+											value="<?php echo esc_url( $icon_url ); ?>"
+											data-cdp-ods-input
+											data-ods-num="<?php echo esc_attr( (string) $ods_num ); ?>"
+										/>
+										<div class="cdp-ods-icon-actions">
+											<button type="button" class="button button-small" data-cdp-ods-upload>
+												<?php esc_html_e( 'Subir ícono', 'cartera-proyectos' ); ?>
+											</button>
+											<button type="button" class="button button-small button-link-delete" data-cdp-ods-remove <?php echo '' === $icon_url ? 'hidden' : ''; ?>>
+												<?php esc_html_e( 'Quitar', 'cartera-proyectos' ); ?>
+											</button>
+										</div>
+									</div>
+								</div>
+							<?php endforeach; ?>
 						</div>
 
 						<hr class="cdp-divider" />

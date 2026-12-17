@@ -61,12 +61,26 @@ class CDP_Shortcode {
 
 		wp_enqueue_style( 'cdp-frontend-css' );
 
+		$cover_mode   = (string) $settings['portada_proporcion'];
+		$cover_aspect = in_array( $cover_mode, array( '16/10', '16/9', '4/3', '1/1' ), true ) ? $cover_mode : 'auto';
+		$cover_height = 'custom' === $cover_mode ? ( (int) $settings['portada_altura'] ) . 'px' : 'auto';
+
 		$custom_css = sprintf(
-			':root { --cdp-primary: %1$s; --cdp-accent: %2$s; --cdp-bg: %3$s; --cdp-radius: %4$dpx; }',
+			':root { --cdp-primary: %1$s; --cdp-accent: %2$s; --cdp-bg: %3$s; --cdp-radius: %4$dpx; --cdp-title-size: %5$dpx; --cdp-title-color: %6$s; --cdp-title-hover: %7$s; --cdp-cover-aspect: %8$s; --cdp-cover-height: %9$s; --cdp-cover-fit: %10$s; --cdp-cover-bg: %11$s; --cdp-modal-btn-bg: %12$s; --cdp-modal-btn-color: %13$s; --cdp-modal-btn-icon-color: %14$s; }',
 			esc_attr( (string) $settings['color_primario'] ),
 			esc_attr( (string) $settings['color_acento'] ),
 			esc_attr( (string) $settings['color_fondo'] ),
-			(int) $settings['radio_bordes']
+			(int) $settings['radio_bordes'],
+			(int) $settings['titulo_tamano'],
+			esc_attr( (string) $settings['titulo_color'] ),
+			esc_attr( (string) $settings['titulo_hover'] ),
+			esc_attr( $cover_aspect ),
+			esc_attr( $cover_height ),
+			esc_attr( (string) $settings['portada_ajuste'] ),
+			esc_attr( (string) $settings['portada_fondo'] ),
+			esc_attr( (string) $settings['modal_btn_bg'] ),
+			esc_attr( (string) $settings['modal_btn_color'] ),
+			esc_attr( (string) $settings['modal_btn_icono_color'] )
 		);
 		wp_add_inline_style( 'cdp-frontend-css', $custom_css );
 
@@ -76,25 +90,31 @@ class CDP_Shortcode {
 			'cdp-frontend-js',
 			'cdpFrontendConfig',
 			array(
-				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-				'nonce'   => wp_create_nonce( 'cdp_frontend_nonce' ),
-				'i18n'    => array(
-					'loading'        => __( 'Cargando proyectos...', 'cartera-proyectos' ),
-					'loadingDetail'  => __( 'Cargando ficha técnica...', 'cartera-proyectos' ),
-					'errorGeneric'   => __( 'No se pudo cargar la información. Inténtalo nuevamente.', 'cartera-proyectos' ),
-					'emptyTitle'     => __( 'Sin resultados', 'cartera-proyectos' ),
-					'emptyMessage'   => __( 'No encontramos proyectos que coincidan con los filtros seleccionados.', 'cartera-proyectos' ),
-					'projectsFound'  => __( 'proyectos encontrados', 'cartera-proyectos' ),
-					'projectFound'   => __( 'proyecto encontrado', 'cartera-proyectos' ),
-					'visitExternal'  => __( 'Ir al sitio / informe del proyecto', 'cartera-proyectos' ),
-					'closeModal'     => __( 'Cerrar ficha técnica', 'cartera-proyectos' ),
-					'ejecutor'       => __( 'Ejecutor', 'cartera-proyectos' ),
-					'coEjecutor'     => __( 'Co-ejecutor', 'cartera-proyectos' ),
-					'apoyo'          => __( 'Con el apoyo de', 'cartera-proyectos' ),
-					'auspicio'       => __( 'Con el auspicio de', 'cartera-proyectos' ),
-					'periodo'        => __( 'Temporalidad', 'cartera-proyectos' ),
-					'odsTitle'       => __( 'Objetivos de Desarrollo Sostenible (ODS) Vinculados', 'cartera-proyectos' ),
-					'description'    => __( 'Descripción del Proyecto', 'cartera-proyectos' ),
+				'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
+				'nonce'       => wp_create_nonce( 'cdp_frontend_nonce' ),
+				'modalButton' => array(
+					'text'      => (string) $settings['modal_btn_texto'],
+					'size'      => (string) $settings['modal_btn_tamano'],
+					'icon'      => (string) $settings['modal_btn_icono'],
+					'iconColor' => (string) $settings['modal_btn_icono_color'],
+				),
+				'i18n'        => array(
+					'loading'       => __( 'Cargando proyectos...', 'cartera-proyectos' ),
+					'loadingDetail' => __( 'Cargando ficha técnica...', 'cartera-proyectos' ),
+					'errorGeneric'  => __( 'No se pudo cargar la información. Inténtalo nuevamente.', 'cartera-proyectos' ),
+					'emptyTitle'    => __( 'Sin resultados', 'cartera-proyectos' ),
+					'emptyMessage'  => __( 'No encontramos proyectos que coincidan con los filtros seleccionados.', 'cartera-proyectos' ),
+					'projectsFound' => __( 'proyectos encontrados', 'cartera-proyectos' ),
+					'projectFound'  => __( 'proyecto encontrado', 'cartera-proyectos' ),
+					'visitExternal' => (string) $settings['modal_btn_texto'],
+					'closeModal'    => __( 'Cerrar ficha técnica', 'cartera-proyectos' ),
+					'ejecutor'      => __( 'Ejecutor', 'cartera-proyectos' ),
+					'coEjecutor'    => __( 'Co-ejecutor', 'cartera-proyectos' ),
+					'apoyo'         => __( 'Con el apoyo de', 'cartera-proyectos' ),
+					'auspicio'      => __( 'Con el auspicio de', 'cartera-proyectos' ),
+					'periodo'       => __( 'Temporalidad', 'cartera-proyectos' ),
+					'odsTitle'      => __( 'Objetivos de Desarrollo Sostenible (ODS) Vinculados', 'cartera-proyectos' ),
+					'description'   => __( 'Descripción del Proyecto', 'cartera-proyectos' ),
 				),
 			)
 		);
@@ -164,12 +184,14 @@ class CDP_Shortcode {
 		);
 
 		$instance_id = wp_unique_id( 'cdp-catalog-' );
+		$cover_mode  = (string) $settings['portada_proporcion'];
+		$cover_class = 'auto' === $cover_mode ? 'cdp-cover-mode--auto' : ( 'custom' === $cover_mode ? 'cdp-cover-mode--custom' : 'cdp-cover-mode--ratio' );
 
 		ob_start();
 		?>
 		<section
 			id="<?php echo esc_attr( $instance_id ); ?>"
-			class="cdp-catalog"
+			class="cdp-catalog <?php echo esc_attr( $cover_class ); ?>"
 			data-cdp-catalog
 			data-orden="<?php echo esc_attr( $orden ); ?>"
 			data-por-pagina="<?php echo esc_attr( (string) $por_pagina ); ?>"
@@ -204,11 +226,11 @@ class CDP_Shortcode {
 						<?php endif; ?>
 					</div>
 
-					<!-- Controles secundarios: Lugar, Estado y Búsqueda -->
+					<!-- Controles compactos: Lugar, Estado, Búsqueda y contador -->
 					<div class="cdp-filter-controls">
 						<div class="cdp-control-group">
-							<label class="cdp-sr-only" for="<?php echo esc_attr( $instance_id ); ?>-lugar">
-								<?php esc_html_e( 'Filtrar por lugar', 'cartera-proyectos' ); ?>
+							<label class="cdp-control-label" for="<?php echo esc_attr( $instance_id ); ?>-lugar">
+								<?php esc_html_e( 'Lugar / Territorio', 'cartera-proyectos' ); ?>
 							</label>
 							<select id="<?php echo esc_attr( $instance_id ); ?>-lugar" class="cdp-select" data-cdp-lugar>
 								<option value=""><?php esc_html_e( 'Todos los lugares', 'cartera-proyectos' ); ?></option>
@@ -221,8 +243,8 @@ class CDP_Shortcode {
 						</div>
 
 						<div class="cdp-control-group">
-							<label class="cdp-sr-only" for="<?php echo esc_attr( $instance_id ); ?>-estado">
-								<?php esc_html_e( 'Filtrar por estado', 'cartera-proyectos' ); ?>
+							<label class="cdp-control-label" for="<?php echo esc_attr( $instance_id ); ?>-estado">
+								<?php esc_html_e( 'Estado', 'cartera-proyectos' ); ?>
 							</label>
 							<select id="<?php echo esc_attr( $instance_id ); ?>-estado" class="cdp-select" data-cdp-estado>
 								<option value="" <?php selected( $estado_inicial, '' ); ?>><?php esc_html_e( 'Todos los estados', 'cartera-proyectos' ); ?></option>
@@ -232,34 +254,34 @@ class CDP_Shortcode {
 						</div>
 
 						<div class="cdp-control-group cdp-control-group--search">
-							<label class="cdp-sr-only" for="<?php echo esc_attr( $instance_id ); ?>-busqueda">
-								<?php esc_html_e( 'Buscar proyectos', 'cartera-proyectos' ); ?>
+							<label class="cdp-control-label" for="<?php echo esc_attr( $instance_id ); ?>-busqueda">
+								<?php esc_html_e( 'Buscar proyecto', 'cartera-proyectos' ); ?>
 							</label>
 							<input
 								type="search"
 								id="<?php echo esc_attr( $instance_id ); ?>-busqueda"
 								class="cdp-search-input"
-								placeholder="<?php esc_attr_e( 'Buscar por título o palabra clave...', 'cartera-proyectos' ); ?>"
+								placeholder="<?php esc_attr_e( 'Palabra clave...', 'cartera-proyectos' ); ?>"
 								data-cdp-busqueda
 							/>
 						</div>
-					</div>
 
-					<div class="cdp-filters-meta">
-						<span class="cdp-results-count" data-cdp-count aria-live="polite">
-							<?php
-							echo esc_html(
-								sprintf(
-									/* translators: %d: número de proyectos encontrados */
-									_n( '%d proyecto encontrado', '%d proyectos encontrados', (int) $query->found_posts, 'cartera-proyectos' ),
-									(int) $query->found_posts
-								)
-							);
-							?>
-						</span>
-						<button type="button" class="cdp-reset-btn" data-cdp-reset hidden>
-							<?php esc_html_e( 'Limpiar filtros', 'cartera-proyectos' ); ?>
-						</button>
+						<div class="cdp-filters-meta">
+							<span class="cdp-results-count" data-cdp-count aria-live="polite">
+								<?php
+								echo esc_html(
+									sprintf(
+										/* translators: %d: número de proyectos encontrados */
+										_n( '%d proyecto', '%d proyectos', (int) $query->found_posts, 'cartera-proyectos' ),
+										(int) $query->found_posts
+									)
+								);
+								?>
+							</span>
+							<button type="button" class="cdp-reset-btn" data-cdp-reset hidden>
+								<?php esc_html_e( 'Limpiar', 'cartera-proyectos' ); ?>
+							</button>
+						</div>
 					</div>
 				</div>
 			<?php endif; ?>
@@ -391,9 +413,11 @@ class CDP_Shortcode {
 	 * @return string
 	 */
 	public static function render_project_card( WP_Post $post ): string {
-		$post_id = $post->ID;
-		$meta    = CDP_Metaboxes::get_project_meta( $post_id );
-		$catalog = CDP_Metaboxes::get_ods_catalog();
+		$post_id   = $post->ID;
+		$meta      = CDP_Metaboxes::get_project_meta( $post_id );
+		$catalog   = CDP_Metaboxes::get_ods_catalog();
+		$settings  = CDP_Plugin::get_settings();
+		$ods_icons = is_array( $settings['ods_icons'] ?? null ) ? $settings['ods_icons'] : array();
 
 		$lineas  = get_the_terms( $post_id, 'cdp_linea_accion' );
 		$lugares = get_the_terms( $post_id, 'cdp_lugar' );
@@ -501,15 +525,29 @@ class CDP_Shortcode {
 							if ( ! isset( $catalog[ $ods_num ] ) ) {
 								continue;
 							}
-							$ods = $catalog[ $ods_num ];
+							$ods      = $catalog[ $ods_num ];
+							$ods_tip  = sprintf( 'ODS %d: %s', $ods_num, $ods['nombre'] );
+							$icon_url = ! empty( $ods_icons[ $ods_num ] ) ? (string) $ods_icons[ $ods_num ] : '';
 							?>
-							<span
-								class="cdp-ods-chip"
-								style="background-color: <?php echo esc_attr( $ods['color'] ); ?>;"
-								title="<?php echo esc_attr( sprintf( 'ODS %d: %s', $ods_num, $ods['nombre'] ) ); ?>"
-							>
-								<?php echo esc_html( sprintf( 'ODS %d', $ods_num ) ); ?>
-							</span>
+							<?php if ( '' !== $icon_url ) : ?>
+								<span class="cdp-ods-icon" title="<?php echo esc_attr( $ods_tip ); ?>">
+									<img
+										src="<?php echo esc_url( $icon_url ); ?>"
+										alt="<?php echo esc_attr( $ods_tip ); ?>"
+										loading="lazy"
+										decoding="async"
+									/>
+								</span>
+							<?php else : ?>
+								<span
+									class="cdp-ods-icon cdp-ods-icon--fallback"
+									style="background-color: <?php echo esc_attr( $ods['color'] ); ?>;"
+									title="<?php echo esc_attr( $ods_tip ); ?>"
+									aria-label="<?php echo esc_attr( $ods_tip ); ?>"
+								>
+									<?php echo esc_html( (string) $ods_num ); ?>
+								</span>
+							<?php endif; ?>
 						<?php endforeach; ?>
 					</div>
 				<?php endif; ?>

@@ -148,6 +148,10 @@ class CDP_Metaboxes {
 			return;
 		}
 
+		if ( $is_project_screen || str_contains( $hook_suffix, 'cdp-ajustes' ) ) {
+			wp_enqueue_media();
+		}
+
 		wp_enqueue_style(
 			'cdp-admin-css',
 			CDP_PLUGIN_URL . 'assets/css/cdp-admin.css',
@@ -167,10 +171,15 @@ class CDP_Metaboxes {
 			'cdp-admin-js',
 			'cdpAdminL10n',
 			array(
-				'copiedText'   => __( '¡Shortcode copiado!', 'cartera-proyectos' ),
-				'copyText'     => __( 'Copiar Shortcode', 'cartera-proyectos' ),
-				'urlRequired'  => __( 'Has seleccionado redirigir a una URL externa. Por favor ingresa una URL válida (https://...).', 'cartera-proyectos' ),
-				'odsCountText' => __( 'ODS seleccionadas:', 'cartera-proyectos' ),
+				'copiedText'        => __( '¡Shortcode copiado!', 'cartera-proyectos' ),
+				'copyText'          => __( 'Copiar Shortcode', 'cartera-proyectos' ),
+				'urlRequired'       => __( 'Has seleccionado redirigir a una URL externa. Por favor ingresa una URL válida (https://...).', 'cartera-proyectos' ),
+				'odsCountText'      => __( 'ODS seleccionadas:', 'cartera-proyectos' ),
+				'mediaTitleOds'     => __( 'Seleccionar ícono de ODS (SVG, PNG, JPG, WEBP)', 'cartera-proyectos' ),
+				'mediaBtnOds'       => __( 'Usar este ícono', 'cartera-proyectos' ),
+				'mediaTitleLogos'   => __( 'Seleccionar logo(s) institucional(es)', 'cartera-proyectos' ),
+				'mediaBtnLogos'     => __( 'Agregar logo(s)', 'cartera-proyectos' ),
+				'removeLabel'       => __( 'Quitar', 'cartera-proyectos' ),
 			)
 		);
 	}
@@ -203,9 +212,12 @@ class CDP_Metaboxes {
 			'url_externa'          => esc_url_raw( (string) get_post_meta( $post_id, '_cdp_url_externa', true ) ),
 			'comportamiento_boton' => CDP_Security::sanitize_comportamiento( (string) get_post_meta( $post_id, '_cdp_comportamiento_boton', true ) ),
 			'ejecutor'             => sanitize_text_field( (string) get_post_meta( $post_id, '_cdp_ejecutor', true ) ),
+			'ejecutor_logos'       => CDP_Security::sanitize_url_list( get_post_meta( $post_id, '_cdp_ejecutor_logos', true ) ),
 			'co_ejecutor'          => sanitize_text_field( (string) get_post_meta( $post_id, '_cdp_co_ejecutor', true ) ),
 			'apoyo'                => sanitize_textarea_field( (string) get_post_meta( $post_id, '_cdp_apoyo', true ) ),
+			'apoyo_logos'          => CDP_Security::sanitize_url_list( get_post_meta( $post_id, '_cdp_apoyo_logos', true ) ),
 			'auspicio'             => sanitize_textarea_field( (string) get_post_meta( $post_id, '_cdp_auspicio', true ) ),
+			'auspicio_logos'       => CDP_Security::sanitize_url_list( get_post_meta( $post_id, '_cdp_auspicio_logos', true ) ),
 			'anio_inicio'          => CDP_Security::sanitize_anio_inicio( (string) get_post_meta( $post_id, '_cdp_anio_inicio', true ) ),
 			'anio_fin'             => CDP_Security::sanitize_anio_fin( (string) get_post_meta( $post_id, '_cdp_anio_fin', true ) ),
 			'ods'                  => CDP_Security::sanitize_ods_list( get_post_meta( $post_id, '_cdp_ods', true ) ),
@@ -329,7 +341,7 @@ class CDP_Metaboxes {
 				<div class="cdp-section-heading"><?php esc_html_e( 'Actores e Institucionalidad', 'cartera-proyectos' ); ?></div>
 				<div class="cdp-field-grid">
 					<div class="cdp-field">
-						<label for="cdp_ejecutor"><?php esc_html_e( 'Ejecutor', 'cartera-proyectos' ); ?></label>
+						<label for="cdp_ejecutor"><?php esc_html_e( 'Ejecutor (texto / referencia)', 'cartera-proyectos' ); ?></label>
 						<input
 							type="text"
 							id="cdp_ejecutor"
@@ -338,6 +350,7 @@ class CDP_Metaboxes {
 							value="<?php echo esc_attr( $meta['ejecutor'] ); ?>"
 							placeholder="<?php esc_attr_e( 'Ej. Organización principal ejecutora', 'cartera-proyectos' ); ?>"
 						/>
+						<?php $this->render_logos_uploader( 'cdp_ejecutor_logos', __( 'Logo(s) de Ejecutor', 'cartera-proyectos' ), $meta['ejecutor_logos'] ); ?>
 					</div>
 
 					<div class="cdp-field">
@@ -355,25 +368,27 @@ class CDP_Metaboxes {
 
 				<div class="cdp-field-grid">
 					<div class="cdp-field">
-						<label for="cdp_apoyo"><?php esc_html_e( 'Con el apoyo de', 'cartera-proyectos' ); ?></label>
+						<label for="cdp_apoyo"><?php esc_html_e( 'Con el apoyo de (texto opcional)', 'cartera-proyectos' ); ?></label>
 						<textarea
 							id="cdp_apoyo"
 							name="cdp_apoyo"
-							rows="3"
+							rows="2"
 							class="cdp-input"
 							placeholder="<?php esc_attr_e( 'Aliados técnicos, gobiernos locales o entidades cooperantes...', 'cartera-proyectos' ); ?>"
 						><?php echo esc_textarea( $meta['apoyo'] ); ?></textarea>
+						<?php $this->render_logos_uploader( 'cdp_apoyo_logos', __( 'Logo(s) — Con el apoyo de', 'cartera-proyectos' ), $meta['apoyo_logos'] ); ?>
 					</div>
 
 					<div class="cdp-field">
-						<label for="cdp_auspicio"><?php esc_html_e( 'Con el auspicio de', 'cartera-proyectos' ); ?></label>
+						<label for="cdp_auspicio"><?php esc_html_e( 'Con el auspicio de (texto opcional)', 'cartera-proyectos' ); ?></label>
 						<textarea
 							id="cdp_auspicio"
 							name="cdp_auspicio"
-							rows="3"
+							rows="2"
 							class="cdp-input"
 							placeholder="<?php esc_attr_e( 'Financiadores, agencias de cooperación o auspiciadores...', 'cartera-proyectos' ); ?>"
 						><?php echo esc_textarea( $meta['auspicio'] ); ?></textarea>
+						<?php $this->render_logos_uploader( 'cdp_auspicio_logos', __( 'Logo(s) — Con el auspicio de', 'cartera-proyectos' ), $meta['auspicio_logos'] ); ?>
 					</div>
 				</div>
 			</div>
@@ -497,5 +512,48 @@ class CDP_Metaboxes {
 			: array();
 		$ods     = CDP_Security::sanitize_ods_list( $raw_ods );
 		update_post_meta( $post_id, '_cdp_ods', $ods );
+
+		$logo_fields = array(
+			'cdp_ejecutor_logos' => '_cdp_ejecutor_logos',
+			'cdp_apoyo_logos'    => '_cdp_apoyo_logos',
+			'cdp_auspicio_logos' => '_cdp_auspicio_logos',
+		);
+
+		foreach ( $logo_fields as $post_key => $meta_key ) {
+			$raw_logos = isset( $_POST[ $post_key ] ) && is_array( $_POST[ $post_key ] )
+				? array_map( 'esc_url_raw', wp_unslash( $_POST[ $post_key ] ) )
+				: array();
+			update_post_meta( $post_id, $meta_key, CDP_Security::sanitize_url_list( $raw_logos ) );
+		}
+	}
+
+	/**
+	 * Renderiza el selector visual múltiple de logos (SVG, PNG, JPG, WEBP) para actores.
+	 *
+	 * @param string             $field_name Nombre del campo POST (sin corchetes).
+	 * @param string             $label      Etiqueta descriptiva.
+	 * @param array<int, string> $logos      Lista de URLs de logos guardados.
+	 * @return void
+	 */
+	private function render_logos_uploader( string $field_name, string $label, array $logos ): void {
+		?>
+		<div class="cdp-logos-picker" data-cdp-logos-picker data-field-name="<?php echo esc_attr( $field_name ); ?>">
+			<div class="cdp-logos-picker__header">
+				<span class="cdp-logos-picker__label"><?php echo esc_html( $label ); ?></span>
+				<button type="button" class="button button-small" data-cdp-add-logos>
+					<?php esc_html_e( '+ Subir / Seleccionar logo(s)', 'cartera-proyectos' ); ?>
+				</button>
+			</div>
+			<div class="cdp-logos-picker__list" data-cdp-logos-list>
+				<?php foreach ( $logos as $logo_url ) : ?>
+					<div class="cdp-logo-thumb" data-cdp-logo-item>
+						<img src="<?php echo esc_url( $logo_url ); ?>" alt="" />
+						<input type="hidden" name="<?php echo esc_attr( $field_name ); ?>[]" value="<?php echo esc_url( $logo_url ); ?>" />
+						<button type="button" class="cdp-logo-thumb__remove" data-cdp-remove-logo aria-label="<?php esc_attr_e( 'Quitar logo', 'cartera-proyectos' ); ?>">&times;</button>
+					</div>
+				<?php endforeach; ?>
+			</div>
+		</div>
+		<?php
 	}
 }

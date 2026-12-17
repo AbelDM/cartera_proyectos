@@ -117,8 +117,10 @@ class CDP_Ajax {
 			);
 		}
 
-		$meta    = CDP_Metaboxes::get_project_meta( $post->ID );
-		$catalog = CDP_Metaboxes::get_ods_catalog();
+		$meta      = CDP_Metaboxes::get_project_meta( $post->ID );
+		$catalog   = CDP_Metaboxes::get_ods_catalog();
+		$settings  = CDP_Plugin::get_settings();
+		$ods_icons = is_array( $settings['ods_icons'] ?? null ) ? $settings['ods_icons'] : array();
 
 		$lineas_terms  = get_the_terms( $post->ID, 'cdp_linea_accion' );
 		$lugares_terms = get_the_terms( $post->ID, 'cdp_lugar' );
@@ -140,7 +142,9 @@ class CDP_Ajax {
 		$ods_items = array();
 		foreach ( $meta['ods'] as $ods_num ) {
 			if ( isset( $catalog[ $ods_num ] ) ) {
-				$ods_items[] = $catalog[ $ods_num ];
+				$item         = $catalog[ $ods_num ];
+				$item['icon'] = ! empty( $ods_icons[ $ods_num ] ) ? esc_url_raw( (string) $ods_icons[ $ods_num ] ) : '';
+				$ods_items[]  = $item;
 			}
 		}
 
@@ -166,12 +170,15 @@ class CDP_Ajax {
 				'estado_label' => 'finalizado' === $meta['estado']
 					? __( 'FINALIZADO', 'cartera-proyectos' )
 					: __( 'En ejecución', 'cartera-proyectos' ),
-				'contenido'    => $content_html,
-				'ejecutor'     => $meta['ejecutor'],
-				'co_ejecutor'  => $meta['co_ejecutor'],
-				'apoyo'        => $meta['apoyo'],
-				'auspicio'     => $meta['auspicio'],
-				'anio_inicio'  => $meta['anio_inicio'],
+				'contenido'      => $content_html,
+				'ejecutor'       => $meta['ejecutor'],
+				'ejecutor_logos' => $meta['ejecutor_logos'],
+				'co_ejecutor'    => $meta['co_ejecutor'],
+				'apoyo'          => $meta['apoyo'],
+				'apoyo_logos'    => $meta['apoyo_logos'],
+				'auspicio'       => $meta['auspicio'],
+				'auspicio_logos' => $meta['auspicio_logos'],
+				'anio_inicio'    => $meta['anio_inicio'],
 				'anio_fin'     => $meta['anio_fin'],
 				'periodo'      => $periodo,
 				'lineas'       => $lineas,

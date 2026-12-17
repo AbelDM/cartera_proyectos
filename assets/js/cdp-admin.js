@@ -159,8 +159,152 @@
 		});
 	}
 
+	/**
+	 * Selector múltiple de logos (Ejecutor, Apoyo, Auspicio) mediante WordPress Media Library.
+	 */
+	function initLogosPickers() {
+		document.querySelectorAll('[data-cdp-logos-picker]').forEach((picker) => {
+			const addBtn = picker.querySelector('[data-cdp-add-logos]');
+			const listEl = picker.querySelector('[data-cdp-logos-list]');
+			const fieldName = picker.dataset.fieldName || '';
+
+			if (!addBtn || !listEl || !fieldName) {
+				return;
+			}
+
+			addBtn.addEventListener('click', (event) => {
+				event.preventDefault();
+				if (typeof window.wp === 'undefined' || !window.wp.media) {
+					return;
+				}
+
+				const frame = window.wp.media({
+					title: l10n.mediaTitleLogos || 'Seleccionar logo(s)',
+					button: { text: l10n.mediaBtnLogos || 'Agregar logo(s)' },
+					library: { type: 'image' },
+					multiple: true,
+				});
+
+				frame.on('select', () => {
+					const selection = frame.state().get('selection');
+					selection.each((attachment) => {
+						const data = attachment.toJSON();
+						if (!data || !data.url) {
+							return;
+						}
+
+						const item = document.createElement('div');
+						item.className = 'cdp-logo-thumb';
+						item.setAttribute('data-cdp-logo-item', '');
+
+						const img = document.createElement('img');
+						img.src = data.url;
+						img.alt = data.alt || '';
+
+						const hidden = document.createElement('input');
+						hidden.type = 'hidden';
+						hidden.name = fieldName + '[]';
+						hidden.value = data.url;
+
+						const removeBtn = document.createElement('button');
+						removeBtn.type = 'button';
+						removeBtn.className = 'cdp-logo-thumb__remove';
+						removeBtn.setAttribute('data-cdp-remove-logo', '');
+						removeBtn.setAttribute('aria-label', l10n.removeLabel || 'Quitar');
+						removeBtn.textContent = '×';
+
+						item.appendChild(img);
+						item.appendChild(hidden);
+						item.appendChild(removeBtn);
+						listEl.appendChild(item);
+					});
+				});
+
+				frame.open();
+			});
+
+			listEl.addEventListener('click', (event) => {
+				const btn = event.target.closest('[data-cdp-remove-logo]');
+				if (!btn) {
+					return;
+				}
+				const thumb = btn.closest('[data-cdp-logo-item]');
+				if (thumb) {
+					thumb.remove();
+				}
+			});
+		});
+	}
+
+	/**
+	 * Gestor de subida manual de íconos para los 17 ODS en la página de Ajustes.
+	 */
+	function initOdsIconUploaders() {
+		document.querySelectorAll('[data-cdp-ods-uploader]').forEach((row) => {
+			const uploadBtn = row.querySelector('[data-cdp-ods-upload]');
+			const removeBtn = row.querySelector('[data-cdp-ods-remove]');
+			const inputEl = row.querySelector('[data-cdp-ods-input]');
+			const previewEl = row.querySelector('[data-cdp-ods-preview]');
+
+			if (!uploadBtn || !inputEl || !previewEl) {
+				return;
+			}
+
+			uploadBtn.addEventListener('click', (event) => {
+				event.preventDefault();
+				if (typeof window.wp === 'undefined' || !window.wp.media) {
+					return;
+				}
+
+				const frame = window.wp.media({
+					title: l10n.mediaTitleOds || 'Seleccionar ícono de ODS',
+					button: { text: l10n.mediaBtnOds || 'Usar este ícono' },
+					library: { type: 'image' },
+					multiple: false,
+				});
+
+				frame.on('select', () => {
+					const attachment = frame.state().get('selection').first();
+					if (!attachment) {
+						return;
+					}
+					const data = attachment.toJSON();
+					if (!data || !data.url) {
+						return;
+					}
+
+					inputEl.value = data.url;
+					previewEl.innerHTML = '';
+					const img = document.createElement('img');
+					img.src = data.url;
+					img.alt = 'ODS ' + (inputEl.dataset.odsNum || '');
+					previewEl.appendChild(img);
+
+					if (removeBtn) {
+						removeBtn.hidden = false;
+					}
+				});
+
+				frame.open();
+			});
+
+			if (removeBtn) {
+				removeBtn.addEventListener('click', () => {
+					inputEl.value = '';
+					previewEl.innerHTML = '';
+					const span = document.createElement('span');
+					span.textContent = inputEl.dataset.odsNum || '';
+					previewEl.appendChild(span);
+					removeBtn.hidden = true;
+				});
+			}
+		});
+	}
+
 	document.addEventListener('DOMContentLoaded', () => {
 		initMetabox();
+		initLogosPickers();
+		initOdsIconUploaders();
 		initSettingsPage();
 		initShortcodeCopy();
 	});

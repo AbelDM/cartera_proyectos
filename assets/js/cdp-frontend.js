@@ -11,7 +11,61 @@
 
 	const config = window.cdpFrontendConfig;
 	const i18n = config.i18n || {};
+	const modalBtnCfg = config.modalButton || {};
 	const projectCache = new Map();
+
+	/**
+	 * Devuelve el SVG del ícono configurado para el botón del modal.
+	 *
+	 * @param {string} iconName
+	 * @returns {string}
+	 */
+	function getModalButtonIconSvg(iconName) {
+		switch (iconName) {
+			case 'none':
+				return '';
+			case 'arrow-right':
+				return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 5l7 7-7 7"></path></svg>';
+			case 'document':
+				return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg>';
+			case 'globe':
+				return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>';
+			case 'download':
+				return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>';
+			case 'eye':
+				return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+			case 'external':
+			default:
+				return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>';
+		}
+	}
+
+	/**
+	 * Genera el HTML de una fila de logos institucionales.
+	 *
+	 * @param {string[]} logos
+	 * @param {string} label
+	 * @returns {string}
+	 */
+	function renderLogosHtml(logos, label) {
+		if (!Array.isArray(logos) || logos.length === 0) {
+			return '';
+		}
+		return (
+			'<div class="cdp-modal__logos">' +
+			logos
+				.map(
+					(url) =>
+						'<span class="cdp-modal__logo-frame"><img src="' +
+						escapeHtml(url) +
+						'" alt="' +
+						escapeHtml(label) +
+						'" loading="lazy" /></span>'
+				)
+				.join('') +
+			'</div>'
+		);
+	}
 
 	/**
 	 * Escapa caracteres HTML para inserción segura de texto plano.
@@ -123,8 +177,7 @@
 				}
 				if (countEl) {
 					const total = Number(payload.data.total || 0);
-					const label = total === 1 ? (i18n.projectFound || 'proyecto encontrado') : (i18n.projectsFound || 'proyectos encontrados');
-					countEl.textContent = total + ' ' + label;
+					countEl.textContent = total + ' ' + (total === 1 ? 'proyecto' : 'proyectos');
 				}
 
 				if (scrollToTop) {
@@ -295,13 +348,17 @@
 						'</span></div>'
 				);
 			}
-			if (data.ejecutor) {
+			if (data.ejecutor || (Array.isArray(data.ejecutor_logos) && data.ejecutor_logos.length > 0)) {
+				const ejecutorLabel = i18n.ejecutor || 'Ejecutor';
 				metaBoxes.push(
-					'<div class="cdp-modal__meta-box"><span class="cdp-modal__meta-label">' +
-						escapeHtml(i18n.ejecutor || 'Ejecutor') +
-						'</span><span class="cdp-modal__meta-value">' +
-						escapeHtml(data.ejecutor) +
-						'</span></div>'
+					'<div class="cdp-modal__meta-box ' +
+						(Array.isArray(data.ejecutor_logos) && data.ejecutor_logos.length > 0 ? 'cdp-modal__meta-box--full' : '') +
+						'"><span class="cdp-modal__meta-label">' +
+						escapeHtml(ejecutorLabel) +
+						'</span>' +
+						(data.ejecutor ? '<span class="cdp-modal__meta-value">' + escapeHtml(data.ejecutor) + '</span>' : '') +
+						renderLogosHtml(data.ejecutor_logos, ejecutorLabel) +
+						'</div>'
 				);
 			}
 			if (data.co_ejecutor) {
@@ -313,22 +370,26 @@
 						'</span></div>'
 				);
 			}
-			if (data.apoyo) {
+			if (data.apoyo || (Array.isArray(data.apoyo_logos) && data.apoyo_logos.length > 0)) {
+				const apoyoLabel = i18n.apoyo || 'Con el apoyo de';
 				metaBoxes.push(
 					'<div class="cdp-modal__meta-box cdp-modal__meta-box--full"><span class="cdp-modal__meta-label">' +
-						escapeHtml(i18n.apoyo || 'Con el apoyo de') +
-						'</span><span class="cdp-modal__meta-value">' +
-						escapeHtml(data.apoyo) +
-						'</span></div>'
+						escapeHtml(apoyoLabel) +
+						'</span>' +
+						(data.apoyo ? '<span class="cdp-modal__meta-value">' + escapeHtml(data.apoyo) + '</span>' : '') +
+						renderLogosHtml(data.apoyo_logos, apoyoLabel) +
+						'</div>'
 				);
 			}
-			if (data.auspicio) {
+			if (data.auspicio || (Array.isArray(data.auspicio_logos) && data.auspicio_logos.length > 0)) {
+				const auspicioLabel = i18n.auspicio || 'Con el auspicio de';
 				metaBoxes.push(
 					'<div class="cdp-modal__meta-box cdp-modal__meta-box--full"><span class="cdp-modal__meta-label">' +
-						escapeHtml(i18n.auspicio || 'Con el auspicio de') +
-						'</span><span class="cdp-modal__meta-value">' +
-						escapeHtml(data.auspicio) +
-						'</span></div>'
+						escapeHtml(auspicioLabel) +
+						'</span>' +
+						(data.auspicio ? '<span class="cdp-modal__meta-value">' + escapeHtml(data.auspicio) + '</span>' : '') +
+						renderLogosHtml(data.auspicio_logos, auspicioLabel) +
+						'</div>'
 				);
 			}
 
@@ -339,30 +400,49 @@
 				odsHtml += '<h4 class="cdp-modal__section-title">' + escapeHtml(i18n.odsTitle || 'ODS Vinculadas') + '</h4>';
 				odsHtml += '<div class="cdp-modal__ods-list">';
 				data.ods.forEach((ods) => {
-					odsHtml +=
-						'<div class="cdp-modal__ods-card" style="background-color:' +
-						escapeHtml(ods.color) +
-						';">' +
-						'<span class="cdp-modal__ods-num">' +
-						escapeHtml(ods.numero) +
-						'</span>' +
-						'<span>' +
-						escapeHtml(ods.nombre) +
-						'</span>' +
-						'</div>';
+					const tip = 'ODS ' + ods.numero + ': ' + ods.nombre;
+					if (ods.icon) {
+						odsHtml +=
+							'<span class="cdp-modal__ods-icon" title="' +
+							escapeHtml(tip) +
+							'"><img src="' +
+							escapeHtml(ods.icon) +
+							'" alt="' +
+							escapeHtml(tip) +
+							'" loading="lazy" /></span>';
+					} else {
+						odsHtml +=
+							'<span class="cdp-modal__ods-icon cdp-modal__ods-icon--fallback" style="background-color:' +
+							escapeHtml(ods.color) +
+							';" title="' +
+							escapeHtml(tip) +
+							'" aria-label="' +
+							escapeHtml(tip) +
+							'">' +
+							escapeHtml(ods.numero) +
+							'</span>';
+					}
 				});
 				odsHtml += '</div>';
 			}
 
 			let ctaHtml = '';
 			if (data.url_externa) {
+				const btnSize = ['sm', 'md', 'lg'].includes(modalBtnCfg.size) ? modalBtnCfg.size : 'md';
+				const btnText = modalBtnCfg.text || i18n.visitExternal || 'Ir al sitio del proyecto';
+				const iconSvg = getModalButtonIconSvg(modalBtnCfg.icon || 'external');
 				ctaHtml =
 					'<div class="cdp-modal__actions">' +
 					'<a href="' +
 					escapeHtml(data.url_externa) +
-					'" target="_blank" rel="noopener noreferrer" class="cdp-modal__cta">' +
-					escapeHtml(i18n.visitExternal || 'Ir al sitio del proyecto') +
-					' &nearr;</a>' +
+					'" target="_blank" rel="noopener noreferrer" class="cdp-modal__cta cdp-modal__cta--' +
+					escapeHtml(btnSize) +
+					'">' +
+					'<span>' +
+					escapeHtml(btnText) +
+					'</span>' +
+					(iconSvg ? '<span class="cdp-modal__cta-icon">' + iconSvg + '</span>' : '') +
+					'</a>' +
 					'</div>';
 			}
 
@@ -375,14 +455,8 @@
 				'<h2 id="cdp-modal-title" class="cdp-modal__title">' +
 				escapeHtml(data.titulo) +
 				'</h2>' +
+				(data.contenido ? '<div class="cdp-modal__description">' + data.contenido + '</div>' : '') +
 				metaGridHtml +
-				(data.contenido
-					? '<h4 class="cdp-modal__section-title">' +
-					  escapeHtml(i18n.description || 'Descripción del Proyecto') +
-					  '</h4><div class="cdp-modal__description">' +
-					  data.contenido +
-					  '</div>'
-					: '') +
 				odsHtml +
 				ctaHtml +
 				'</div>';

@@ -356,6 +356,138 @@
 	gap: 18px;
 }
 
+.cdp-settings-grid--3 {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Selector múltiple de logos en metabox */
+.cdp-logos-picker {
+	margin-top: 8px;
+	padding: 10px;
+	border: 1px dashed #cbd5e1;
+	border-radius: 8px;
+	background: #f8fafc;
+}
+
+.cdp-logos-picker__header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-bottom: 8px;
+}
+
+.cdp-logos-picker__label {
+	font-size: 12px;
+	font-weight: 600;
+	color: #334155;
+}
+
+.cdp-logos-picker__list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.cdp-logo-thumb {
+	position: relative;
+	width: 78px;
+	height: 50px;
+	border-radius: 6px;
+	border: 1px solid #cbd5e1;
+	background: #ffffff;
+	padding: 4px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.cdp-logo-thumb img {
+	max-width: 100%;
+	max-height: 100%;
+	object-fit: contain;
+	display: block;
+}
+
+.cdp-logo-thumb__remove {
+	position: absolute;
+	top: -7px;
+	right: -7px;
+	width: 19px;
+	height: 19px;
+	border-radius: 50%;
+	border: none;
+	background: #dc2626;
+	color: #ffffff;
+	font-size: 13px;
+	line-height: 1;
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+}
+
+/* Gestor de íconos personalizados de los 17 ODS en Ajustes */
+.cdp-ods-icons-manager {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 10px;
+}
+
+.cdp-ods-icon-row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 10px;
+	border: 1px solid #e2e8f0;
+	border-radius: 10px;
+	background: #f8fafc;
+}
+
+.cdp-ods-icon-preview {
+	flex-shrink: 0;
+	width: 46px;
+	height: 46px;
+	border-radius: 8px;
+	background: var(--cdp-ods-color, #0f4c5c);
+	color: #ffffff;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-weight: 800;
+	font-size: 16px;
+	overflow: hidden;
+}
+
+.cdp-ods-icon-preview img {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+	display: block;
+	background: #ffffff;
+}
+
+.cdp-ods-icon-info {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+}
+
+.cdp-ods-icon-info strong {
+	font-size: 12px;
+	line-height: 1.25;
+	color: #0f172a;
+}
+
+.cdp-ods-icon-actions {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
 .cdp-setting-item label {
 	display: block;
 	font-weight: 600;
@@ -620,6 +752,8 @@
 
 	.cdp-field-grid,
 	.cdp-settings-grid,
+	.cdp-settings-grid--3,
+	.cdp-ods-icons-manager,
 	.cdp-benefits-grid {
 		grid-template-columns: 1fr;
 	}

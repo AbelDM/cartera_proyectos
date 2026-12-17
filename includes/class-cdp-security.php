@@ -19,6 +19,110 @@ class CDP_Security {
 	 */
 	public function __construct() {
 		add_action( 'admin_notices', array( $this, 'maybe_display_security_notice' ) );
+		add_filter( 'upload_mimes', array( $this, 'allow_svg_uploads_for_admins' ) );
+		add_filter( 'wp_check_filetype_and_ext', array( $this, 'fix_svg_filetype_check' ), 10, 4 );
+		add_filter( 'wp_handle_upload_prefilter', array( $this, 'sanitize_uploaded_svg' ) );
+	}
+
+	/**
+	 * Permite la subida de archivos SVG únicamente a usuarios con capacidad manage_options
+	 * para íconos de ODS, portadas vectoriales y logos institucionales.
+	 *
+	 * @param array<string, string> $mimes Tipos MIME permitidos.
+	 * @return array<string, string>
+	 */
+	public function allow_svg_uploads_for_admins( array $mimes ): array {
+		if ( current_user_can( 'manage_options' ) ) {
+			$mimes['svg'] = 'image/svg+xml';
+		}
+
+		return $mimes;
+	}
+
+	/**
+	 * Asegura la detección correcta de extensión y tipo MIME para archivos SVG en WordPress.
+	 *
+	 * @param array<string, mixed> $data     Datos detectados del archivo.
+	 * @param string               $file     Ruta temporal del archivo.
+	 * @param string               $filename Nombre original del archivo.
+	 * @param array<string, mixed> $mimes    Tipos MIME permitidos.
+	 * @return array<string, mixed>
+	 */
+	public function fix_svg_filetype_check( array $data, string $file, string $filename, mixed $mimes ): array {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return $data;
+		}
+
+		$ext = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
+		if ( 'svg' === $ext ) {
+			$data['ext']  = 'svg';
+			$data['type'] = 'image/svg+xml';
+		}
+
+		return $data;
+	}
+
+	/**
+	 * Sanitiza archivos SVG subidos removiendo etiquetas peligrosas (<script>, foreignObject)
+	 * y atributos de eventos inline (on*) para prevenir XSS almacenado.
+	 *
+	 * @param array<string, mixed> $file Información del archivo subido.
+	 * @return array<string, mixed>
+	 */
+	public function sanitize_uploaded_svg( array $file ): array {
+		if ( empty( $file['name'] ) || empty( $file['tmp_name'] ) ) {
+			return $file;
+		}
+
+		$ext = strtolower( pathinfo( (string) $file['name'], PATHINFO_EXTENSION ) );
+		if ( 'svg' !== $ext ) {
+			return $file;
+		}
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			$file['error'] = __( 'Solo los administradores pueden subir archivos SVG.', 'cartera-proyectos' );
+			return $file;
+		}
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$svg = @file_get_contents( (string) $file['tmp_name'] );
+		if ( false === $svg || ! str_contains( strtolower( $svg ), '<svg' ) ) {
+			$file['error'] = __( 'El archivo SVG no es válido.', 'cartera-proyectos' );
+			return $file;
+		}
+
+		// Eliminar bloques peligrosos y manejadores de eventos.
+		$svg = preg_replace( '#<\s*(script|foreignObject|iframe|object|embed)[^>]*>.*?<\s*/\s*\1\s*>#is', '', $svg );
+		$svg = preg_replace( '#<\s*(script|foreignObject|iframe|object|embed)[^>]*/>#is', '', (string) $svg );
+		$svg = preg_replace( '/\s+on[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', (string) $svg );
+		$svg = preg_replace( '/(?:xlink:)?href\s*=\s*(?:"\s*javascript:[^"]*"|\'\s*javascript:[^\']*\')/i', '', (string) $svg );
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		@file_put_contents( (string) $file['tmp_name'], (string) $svg, LOCK_EX );
+
+		return $file;
+	}
+
+	/**
+	 * Sanitiza una lista de URLs de imágenes/logos.
+	 *
+	 * @param mixed $urls Lista de URLs recibida.
+	 * @return array<int, string>
+	 */
+	public static function sanitize_url_list( mixed $urls ): array {
+		if ( ! is_array( $urls ) ) {
+			return array();
+		}
+
+		$clean = array();
+		foreach ( $urls as $url ) {
+			$sanitized = esc_url_raw( trim( (string) $url ) );
+			if ( '' !== $sanitized ) {
+				$clean[] = $sanitized;
+			}
+		}
+
+		return array_values( array_unique( $clean ) );
 	}
 
 	/**
