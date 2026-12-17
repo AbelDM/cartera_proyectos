@@ -194,6 +194,7 @@
 		let mapMarkersLayer = null;
 		let currentMapProjects = [];
 		let selectedMapProjectId = null;
+		let activePointMarkers = new Map();
 
 		// Contorno simplificado del territorio del Perú para proyectos de alcance nacional.
 		const PERU_POLYGON = [
@@ -304,6 +305,7 @@
 			}
 
 			if (hasPoints) {
+				activePointMarkers = new Map();
 				project.puntos.forEach((pt, idx) => {
 					const icon = window.L.divIcon({
 						className: 'cdp-leaflet-pin-wrap',
@@ -322,13 +324,16 @@
 						'</div>';
 
 					const marker = window.L.marker([pt.lat, pt.lng], { icon: icon }).addTo(mapMarkersLayer);
-					marker.bindTooltip(escapeHtml(pt.nombre), {
+					marker.bindTooltip(escapeHtml((idx + 1) + '. ' + pt.nombre), {
 						direction: 'top',
 						offset: [0, -14],
 					});
 					marker.bindPopup(popupHtml);
+					activePointMarkers.set(idx, { marker: marker, pt: pt });
 					bounds.push([pt.lat, pt.lng]);
 				});
+			} else {
+				activePointMarkers = new Map();
 			}
 
 			window.setTimeout(() => {
@@ -388,12 +393,32 @@
 						  escapeHtml(btnLabel) +
 						  '</button>';
 
+					let pointsListHtml = '';
+					if (isSelected && ptsCount > 0) {
+						pointsListHtml =
+							'<ol class="cdp-map-points-list">' +
+							proj.puntos
+								.map(
+									(pt, idx) =>
+										'<li><button type="button" class="cdp-map-point-jump" data-cdp-jump-point="' +
+										escapeHtml(idx) +
+										'" data-cdp-stop-select><span class="cdp-map-point-num">' +
+										escapeHtml(idx + 1) +
+										'</span><span>' +
+										escapeHtml(pt.nombre) +
+										'</span></button></li>'
+								)
+								.join('') +
+							'</ol>';
+					}
+
 					return (
 						'<div class="cdp-map-project-item ' +
 						(isSelected ? 'is-selected' : '') +
 						'" data-cdp-map-project="' +
 						escapeHtml(proj.id) +
 						'" role="button" tabindex="0">' +
+						'<div class="cdp-map-project-main">' +
 						(proj.portada ? '<img src="' + escapeHtml(proj.portada) + '" alt="' + escapeHtml(proj.titulo) + '" loading="lazy" />' : '') +
 						'<div class="cdp-map-project-info">' +
 						'<h4>' +
@@ -409,6 +434,8 @@
 						actionHtml +
 						'</div>' +
 						'</div>' +
+						'</div>' +
+						pointsListHtml +
 						'</div>'
 					);
 				})
@@ -519,6 +546,16 @@
 			};
 
 			mapSidebar.addEventListener('click', (event) => {
+				const jumpBtn = event.target.closest('[data-cdp-jump-point]');
+				if (jumpBtn) {
+					const ptIdx = parseInt(jumpBtn.dataset.cdpJumpPoint || '-1', 10);
+					const entry = activePointMarkers.get(ptIdx);
+					if (entry && mapInstance) {
+						mapInstance.flyTo([entry.pt.lat, entry.pt.lng], 13, { duration: 0.65 });
+						entry.marker.openPopup();
+					}
+					return;
+				}
 				handleProjectSelect(event.target);
 			});
 
@@ -816,10 +853,17 @@
 				);
 			}
 			if (data.ejecutor || (Array.isArray(data.ejecutor_logos) && data.ejecutor_logos.length > 0)) {
-				const ejecutorLabel = i18n.ejecutor || 'Ejecutor';
+				const logoCount = Array.isArray(data.ejecutor_logos) ? data.ejecutor_logos.length : 0;
+				const textHasMultiple =
+					typeof data.ejecutor === 'string' &&
+					(/(,|;|\n|\s+\/\s+|\s+y\s+)/i.test(data.ejecutor.trim()));
+				const ejecutorLabel =
+					logoCount > 1 || textHasMultiple
+						? i18n.ejecutores || 'Ejecutores'
+						: i18n.ejecutor || 'Ejecutor';
 				metaBoxes.push(
 					'<div class="cdp-modal__meta-box ' +
-						(Array.isArray(data.ejecutor_logos) && data.ejecutor_logos.length > 0 ? 'cdp-modal__meta-box--full' : '') +
+						(logoCount > 0 ? 'cdp-modal__meta-box--full' : '') +
 						'"><span class="cdp-modal__meta-label">' +
 						escapeHtml(ejecutorLabel) +
 						'</span>' +
@@ -912,13 +956,38 @@
 				galleryHtml += '</div>';
 			}
 
-			let ctaHtml = '';
+			const modalStatsHtml =
+				'<div class="cdp-card__stats">' +
+				'<span class="cdp-stat-item" title="' +
+				escapeHtml(i18n.viewsLabel || 'Vistas') +
+				'"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>' +
+				'<span data-cdp-views-count="' +
+				escapeHtml(data.id) +
+				'">' +
+				escapeHtml(data.vistas || 0) +
+				'</span></span>' +
+				'<button type="button" class="cdp-stat-btn" data-cdp-share-btn="' +
+				escapeHtml(data.id) +
+				'" data-cdp-share-title="' +
+				escapeHtml(data.titulo) +
+				'" data-cdp-share-url="' +
+				escapeHtml(data.url_externa || '') +
+				'" title="' +
+				escapeHtml(i18n.shareLabel || 'Compartir') +
+				'"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>' +
+				'<span data-cdp-shares-count="' +
+				escapeHtml(data.id) +
+				'">' +
+				escapeHtml(data.compartidos || 0) +
+				'</span></button>' +
+				'</div>';
+
+			let ctaBtnHtml = '';
 			if (data.url_externa) {
 				const btnSize = ['sm', 'md', 'lg'].includes(modalBtnCfg.size) ? modalBtnCfg.size : 'md';
 				const btnText = modalBtnCfg.text || i18n.visitExternal || 'Ir al sitio del proyecto';
-				const iconSvg = getModalButtonIconSvg(modalBtnCfg.icon || 'external');
-				ctaHtml =
-					'<div class="cdp-modal__actions">' +
+				const iconSvg = getModalButtonIconSvg(modalBtnCfg.icon || 'external-link');
+				ctaBtnHtml =
 					'<a href="' +
 					escapeHtml(data.url_externa) +
 					'" target="_blank" rel="noopener noreferrer" class="cdp-modal__cta cdp-modal__cta--' +
@@ -928,9 +997,10 @@
 					escapeHtml(btnText) +
 					'</span>' +
 					(iconSvg ? '<span class="cdp-modal__cta-icon">' + iconSvg + '</span>' : '') +
-					'</a>' +
-					'</div>';
+					'</a>';
 			}
+
+			const ctaHtml = '<div class="cdp-modal__actions">' + modalStatsHtml + ctaBtnHtml + '</div>';
 
 			const isPortrait = Boolean(data.is_portrait && data.portada);
 			if (modalDialog) {
@@ -1029,6 +1099,11 @@
 				}
 
 				projectCache.set(projectId, payload.data);
+				if (typeof payload.data.vistas !== 'undefined') {
+					document.querySelectorAll('[data-cdp-views-count="' + projectId + '"]').forEach((el) => {
+						el.textContent = String(payload.data.vistas);
+					});
+				}
 				renderModalData(payload.data);
 			} catch (error) {
 				modalBody.innerHTML =
@@ -1058,6 +1133,92 @@
 		document.addEventListener('keydown', (event) => {
 			if (event.key === 'Escape' && !modal.hidden && !document.getElementById('cdp-lightbox')) {
 				closeModal();
+			}
+		});
+	}
+
+	/**
+	 * Gestión global de compartir (Web Share API / Portapapeles) y conteo de vistas directas.
+	 */
+	function initEngagement() {
+		document.addEventListener('click', async (event) => {
+			const shareBtn = event.target.closest('[data-cdp-share-btn]');
+			if (shareBtn) {
+				event.preventDefault();
+				event.stopPropagation();
+
+				const projectId = parseInt(shareBtn.dataset.cdpShareBtn || '0', 10);
+				const shareTitle = shareBtn.dataset.cdpShareTitle || document.title;
+				const shareUrl = shareBtn.dataset.cdpShareUrl || window.location.href;
+
+				try {
+					if (navigator.share) {
+						await navigator.share({ title: shareTitle, url: shareUrl });
+					} else if (navigator.clipboard && navigator.clipboard.writeText) {
+						await navigator.clipboard.writeText(shareUrl);
+						shareBtn.classList.add('is-copied');
+						shareBtn.setAttribute('data-copied-tip', i18n.shareCopied || '¡Enlace copiado!');
+						window.setTimeout(() => {
+							shareBtn.classList.remove('is-copied');
+						}, 1800);
+					}
+				} catch (err) {
+					if (err && err.name === 'AbortError') {
+						return;
+					}
+				}
+
+				if (projectId > 0) {
+					const fd = new FormData();
+					fd.append('action', 'cdp_compartir');
+					fd.append('nonce', config.nonce);
+					fd.append('project_id', String(projectId));
+					try {
+						const res = await fetch(config.ajaxUrl, {
+							method: 'POST',
+							credentials: 'same-origin',
+							body: fd,
+						});
+						const json = await res.json();
+						if (json && json.success && json.data) {
+							document.querySelectorAll('[data-cdp-shares-count="' + projectId + '"]').forEach((el) => {
+								el.textContent = String(json.data.compartidos);
+							});
+							if (projectCache.has(projectId)) {
+								projectCache.get(projectId).compartidos = json.data.compartidos;
+							}
+						}
+					} catch (e) {
+						// Silencioso.
+					}
+				}
+				return;
+			}
+
+			const trackLink = event.target.closest('[data-cdp-track-view]');
+			if (trackLink) {
+				const projectId = parseInt(trackLink.dataset.cdpTrackView || '0', 10);
+				if (projectId > 0) {
+					const fd = new FormData();
+					fd.append('action', 'cdp_registrar_vista');
+					fd.append('nonce', config.nonce);
+					fd.append('project_id', String(projectId));
+					fetch(config.ajaxUrl, {
+						method: 'POST',
+						credentials: 'same-origin',
+						body: fd,
+						keepalive: true,
+					})
+						.then((r) => r.json())
+						.then((json) => {
+							if (json && json.success && json.data) {
+								document.querySelectorAll('[data-cdp-views-count="' + projectId + '"]').forEach((el) => {
+									el.textContent = String(json.data.vistas);
+								});
+							}
+						})
+						.catch(() => {});
+				}
 			}
 		});
 	}
@@ -1151,5 +1312,6 @@
 	document.addEventListener('DOMContentLoaded', () => {
 		document.querySelectorAll('[data-cdp-catalog]').forEach(initCatalog);
 		initModal();
+		initEngagement();
 	});
 })();

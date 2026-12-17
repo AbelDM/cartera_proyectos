@@ -140,7 +140,11 @@ class CDP_Shortcode {
 					'visitExternal'  => (string) $settings['modal_btn_texto'],
 					'closeModal'     => __( 'Cerrar ficha técnica', 'cartera-proyectos' ),
 					'ejecutor'       => __( 'Ejecutor', 'cartera-proyectos' ),
+					'ejecutores'     => __( 'Ejecutores', 'cartera-proyectos' ),
 					'coEjecutor'     => __( 'Co-ejecutor', 'cartera-proyectos' ),
+					'shareLabel'     => __( 'Compartir', 'cartera-proyectos' ),
+					'shareCopied'    => __( '¡Enlace copiado!', 'cartera-proyectos' ),
+					'viewsLabel'     => __( 'Vistas', 'cartera-proyectos' ),
 					'apoyo'          => __( 'Con el apoyo de', 'cartera-proyectos' ),
 					'auspicio'       => __( 'Con el auspicio de', 'cartera-proyectos' ),
 					'periodo'        => __( 'Periodo', 'cartera-proyectos' ),
@@ -168,8 +172,8 @@ class CDP_Shortcode {
 		$atts = shortcode_atts(
 			array(
 				'columnas'        => (string) ( $settings['columnas'] ?? 2 ),
-				'mostrar_filtros' => 'si',
-				'orden'           => 'DESC',
+				'mostrar_filtros' => (string) ( $settings['mostrar_filtros'] ?? 'si' ),
+				'orden'           => (string) ( $settings['orden'] ?? 'DESC' ),
 				'por_pagina'      => (string) $settings['por_pagina'],
 				'linea'           => '',
 				'lugar'           => '',
@@ -238,28 +242,31 @@ class CDP_Shortcode {
 				<div class="cdp-filters" role="search" aria-label="<?php esc_attr_e( 'Filtros de Cartera de Proyectos', 'cartera-proyectos' ); ?>">
 					<div class="cdp-filters-top">
 						<!-- Píldoras de Líneas de Acción -->
-						<div class="cdp-filter-pills" role="group" aria-label="<?php esc_attr_e( 'Filtrar por Línea de Acción', 'cartera-proyectos' ); ?>">
-							<button
-								type="button"
-								class="cdp-pill <?php echo '' === $linea_inicial ? 'is-active' : ''; ?>"
-								data-cdp-linea=""
-								aria-pressed="<?php echo '' === $linea_inicial ? 'true' : 'false'; ?>"
-							>
-								<?php esc_html_e( 'Todas', 'cartera-proyectos' ); ?>
-							</button>
-							<?php if ( ! is_wp_error( $lineas ) && ! empty( $lineas ) ) : ?>
-								<?php foreach ( $lineas as $linea ) : ?>
-									<?php $is_active = ( $linea_inicial === $linea->slug ); ?>
-									<button
-										type="button"
-										class="cdp-pill <?php echo $is_active ? 'is-active' : ''; ?>"
-										data-cdp-linea="<?php echo esc_attr( $linea->slug ); ?>"
-										aria-pressed="<?php echo $is_active ? 'true' : 'false'; ?>"
-									>
-										<?php echo esc_html( $linea->name ); ?>
-									</button>
-								<?php endforeach; ?>
-							<?php endif; ?>
+						<div class="cdp-filter-pills-wrap">
+							<span class="cdp-control-label"><?php esc_html_e( 'Filtrar por Líneas de acción', 'cartera-proyectos' ); ?></span>
+							<div class="cdp-filter-pills" role="group" aria-label="<?php esc_attr_e( 'Filtrar por Líneas de acción', 'cartera-proyectos' ); ?>">
+								<button
+									type="button"
+									class="cdp-pill <?php echo '' === $linea_inicial ? 'is-active' : ''; ?>"
+									data-cdp-linea=""
+									aria-pressed="<?php echo '' === $linea_inicial ? 'true' : 'false'; ?>"
+								>
+									<?php esc_html_e( 'Todas', 'cartera-proyectos' ); ?>
+								</button>
+								<?php if ( ! is_wp_error( $lineas ) && ! empty( $lineas ) ) : ?>
+									<?php foreach ( $lineas as $linea ) : ?>
+										<?php $is_active = ( $linea_inicial === $linea->slug ); ?>
+										<button
+											type="button"
+											class="cdp-pill <?php echo $is_active ? 'is-active' : ''; ?>"
+											data-cdp-linea="<?php echo esc_attr( $linea->slug ); ?>"
+											aria-pressed="<?php echo $is_active ? 'true' : 'false'; ?>"
+										>
+											<?php echo esc_html( $linea->name ); ?>
+										</button>
+									<?php endforeach; ?>
+								<?php endif; ?>
+							</div>
 						</div>
 
 						<!-- Selector de vista: Tarjetas vs Mapa del Perú -->
@@ -484,7 +491,27 @@ class CDP_Shortcode {
 		$lugares = get_the_terms( $post_id, 'cdp_lugar' );
 
 		$linea_label = ( ! is_wp_error( $lineas ) && ! empty( $lineas ) ) ? $lineas[0]->name : '';
-		$lugar_label = ( ! is_wp_error( $lugares ) && ! empty( $lugares ) ) ? $lugares[0]->name : '';
+
+		// Mostrar todos los lugares de intervención cuando hay 2 o más (taxonomía, puntos manuales o alcance nacional).
+		$lugar_names = array();
+		if ( ! is_wp_error( $lugares ) && ! empty( $lugares ) ) {
+			foreach ( $lugares as $lugar_term ) {
+				$lugar_names[] = $lugar_term->name;
+			}
+		} elseif ( ! empty( $meta['puntos_mapa'] ) && is_array( $meta['puntos_mapa'] ) ) {
+			foreach ( $meta['puntos_mapa'] as $pt ) {
+				if ( ! empty( $pt['nombre'] ) ) {
+					$lugar_names[] = (string) $pt['nombre'];
+				}
+			}
+		} elseif ( ! empty( $meta['alcance_nacional'] ) ) {
+			$lugar_names[] = (string) ( $meta['pais_nombre'] ?? __( 'Perú', 'cartera-proyectos' ) );
+		}
+		$lugar_names = array_values( array_unique( $lugar_names ) );
+		$lugar_label = implode( ', ', $lugar_names );
+
+		$vistas      = absint( get_post_meta( $post_id, '_cdp_vistas', true ) );
+		$compartidos = absint( get_post_meta( $post_id, '_cdp_compartidos', true ) );
 
 		$is_finalizado = ( 'finalizado' === $meta['estado'] );
 		$periodo       = CDP_Security::format_periodo( $meta['anio_inicio'], $meta['anio_fin'] );
@@ -549,12 +576,12 @@ class CDP_Shortcode {
 					<?php endif; ?>
 
 					<?php if ( '' !== $lugar_label ) : ?>
-						<span class="cdp-badge cdp-badge--lugar">
+						<span class="cdp-badge cdp-badge--lugar" title="<?php echo esc_attr( $lugar_label ); ?>">
 							<svg class="cdp-icon-pin" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
 								<path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z"></path>
 								<circle cx="12" cy="9.5" r="2.5"></circle>
 							</svg>
-							<?php echo esc_html( $lugar_label ); ?>
+							<span><?php echo esc_html( $lugar_label ); ?></span>
 						</span>
 					<?php endif; ?>
 				</div>
@@ -635,12 +662,32 @@ class CDP_Shortcode {
 				<?php endif; ?>
 
 				<div class="cdp-card__footer">
+					<div class="cdp-card__stats">
+						<span class="cdp-stat-item" title="<?php esc_attr_e( 'Vistas del proyecto', 'cartera-proyectos' ); ?>">
+							<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+							<span data-cdp-views-count="<?php echo esc_attr( (string) $post_id ); ?>"><?php echo esc_html( (string) $vistas ); ?></span>
+						</span>
+
+						<button
+							type="button"
+							class="cdp-stat-btn"
+							data-cdp-share-btn="<?php echo esc_attr( (string) $post_id ); ?>"
+							data-cdp-share-title="<?php echo esc_attr( get_the_title( $post_id ) ); ?>"
+							data-cdp-share-url="<?php echo esc_url( '' !== $resolved_url ? $resolved_url : '' ); ?>"
+							title="<?php esc_attr_e( 'Compartir proyecto', 'cartera-proyectos' ); ?>"
+						>
+							<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
+							<span data-cdp-shares-count="<?php echo esc_attr( (string) $post_id ); ?>"><?php echo esc_html( (string) $compartidos ); ?></span>
+						</button>
+					</div>
+
 					<?php if ( $use_url ) : ?>
 						<a
 							href="<?php echo esc_url( $resolved_url ); ?>"
 							target="_blank"
 							rel="noopener noreferrer"
 							class="cdp-btn-proyecto cdp-btn-proyecto--<?php echo esc_attr( $card_btn_size ); ?>"
+							data-cdp-track-view="<?php echo esc_attr( (string) $post_id ); ?>"
 						>
 							<span><?php echo esc_html( $card_btn_text ); ?></span>
 							<?php if ( '' !== $card_icon_svg ) : ?>

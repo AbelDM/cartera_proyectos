@@ -83,6 +83,9 @@ class CDP_Admin_Pages {
 			$columnas = 2;
 		}
 
+		$mostrar_filtros = isset( $input['mostrar_filtros'] ) && 'no' === sanitize_key( (string) $input['mostrar_filtros'] ) ? 'no' : 'si';
+		$orden           = CDP_Security::sanitize_order( (string) ( $input['orden'] ?? 'DESC' ) );
+
 		$logo_altura_popup = isset( $input['logo_altura_popup'] ) ? absint( $input['logo_altura_popup'] ) : 40;
 		$logo_altura_popup = min( max( $logo_altura_popup, 20 ), 120 );
 
@@ -174,6 +177,8 @@ class CDP_Admin_Pages {
 			'radio_bordes'                  => $radio,
 			'columnas'                      => $columnas,
 			'por_pagina'                    => CDP_Security::sanitize_per_page( $input['por_pagina'] ?? 12, 12 ),
+			'mostrar_filtros'               => $mostrar_filtros,
+			'orden'                         => $orden,
 			'logo_altura_popup'             => $logo_altura_popup,
 			'eliminar_datos_al_desinstalar' => ! empty( $input['eliminar_datos_al_desinstalar'] ) ? 1 : 0,
 			'titulo_tamano'                 => $titulo_tamano,
@@ -305,6 +310,22 @@ class CDP_Admin_Pages {
 							<div class="cdp-setting-item">
 								<label for="cdp_por_pagina"><?php esc_html_e( 'Proyectos por página', 'cartera-proyectos' ); ?></label>
 								<input type="number" id="cdp_por_pagina" name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[por_pagina]" min="1" max="<?php echo esc_attr( (string) CDP_MAX_POSTS_PER_PAGE ); ?>" value="<?php echo esc_attr( (string) $settings['por_pagina'] ); ?>" class="cdp-input" />
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_mostrar_filtros"><?php esc_html_e( 'Mostrar barra de filtros', 'cartera-proyectos' ); ?></label>
+								<select id="cdp_mostrar_filtros" name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[mostrar_filtros]" class="cdp-input">
+									<option value="si" <?php selected( $settings['mostrar_filtros'], 'si' ); ?>><?php esc_html_e( 'Sí (mostrar filtros y mapa)', 'cartera-proyectos' ); ?></option>
+									<option value="no" <?php selected( $settings['mostrar_filtros'], 'no' ); ?>><?php esc_html_e( 'No (ocultar barra de filtros)', 'cartera-proyectos' ); ?></option>
+								</select>
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_orden"><?php esc_html_e( 'Orden de proyectos', 'cartera-proyectos' ); ?></label>
+								<select id="cdp_orden" name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[orden]" class="cdp-input">
+									<option value="DESC" <?php selected( $settings['orden'], 'DESC' ); ?>><?php esc_html_e( 'DESC — Más recientes primero', 'cartera-proyectos' ); ?></option>
+									<option value="ASC" <?php selected( $settings['orden'], 'ASC' ); ?>><?php esc_html_e( 'ASC — Más antiguos primero', 'cartera-proyectos' ); ?></option>
+								</select>
 							</div>
 
 							<div class="cdp-setting-item">
@@ -658,7 +679,7 @@ class CDP_Admin_Pages {
 			wp_die( esc_html__( 'No tienes permisos suficientes para acceder a esta página.', 'cartera-proyectos' ) );
 		}
 
-		$shortcode_sample = '[cartera_proyectos columnas="3" mostrar_filtros="si" orden="DESC"]';
+		$shortcode_sample = '[cartera_proyectos]';
 		?>
 		<div class="wrap cdp-admin-page">
 			<div class="cdp-admin-hero cdp-admin-hero--about">

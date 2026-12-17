@@ -27,6 +27,12 @@ class CDP_Ajax {
 		add_action( 'wp_ajax_cdp_mapa_proyectos', array( $this, 'handle_map_projects' ) );
 		add_action( 'wp_ajax_nopriv_cdp_mapa_proyectos', array( $this, 'handle_map_projects' ) );
 
+		add_action( 'wp_ajax_cdp_compartir', array( $this, 'handle_share_project' ) );
+		add_action( 'wp_ajax_nopriv_cdp_compartir', array( $this, 'handle_share_project' ) );
+
+		add_action( 'wp_ajax_cdp_registrar_vista', array( $this, 'handle_track_view' ) );
+		add_action( 'wp_ajax_nopriv_cdp_registrar_vista', array( $this, 'handle_track_view' ) );
+
 		add_action( 'wp_ajax_cdp_importar_pagina', array( $this, 'handle_import_page_data' ) );
 	}
 
@@ -170,12 +176,19 @@ class CDP_Ajax {
 			}
 		}
 
+		// Incrementar contador de vistas del proyecto al abrir el popup.
+		$vistas = absint( get_post_meta( $post->ID, '_cdp_vistas', true ) ) + 1;
+		update_post_meta( $post->ID, '_cdp_vistas', $vistas );
+		$compartidos = absint( get_post_meta( $post->ID, '_cdp_compartidos', true ) );
+
 		wp_send_json_success(
 			array(
 				'id'             => $post->ID,
 				'titulo'         => get_the_title( $post->ID ),
 				'portada'        => $thumb_url ? esc_url_raw( $thumb_url ) : '',
 				'is_portrait'    => $is_portrait,
+				'vistas'         => $vistas,
+				'compartidos'    => $compartidos,
 				'estado'         => $meta['estado'],
 				'estado_label' => 'finalizado' === $meta['estado']
 					? __( 'FINALIZADO', 'cartera-proyectos' )
@@ -333,21 +346,85 @@ class CDP_Ajax {
 		}
 
 		$raw_content = (string) $page->post_content;
-		$rendered    = apply_filters( 'the_content', $raw_content );
-		// Convertir saltos de párrafo y bloque en saltos de línea limpios, luego extraer SOLO texto plano.
-		$with_breaks = preg_replace( '#<\s*(/p|/div|/h[1-6]|br\s*/?|/li)\s*>#i', "\n\n", (string) $rendered );
-		$plain_only  = wp_strip_all_tags( (string) $with_breaks, false );
+		// Eliminar bloques <style>/<script> y todos los shortcodes de WordPress o maquetadores visuales.
+		$no_code     = preg_replace( '#<\s*(style|script)[^>]*>.*?<\s*/\s*\1\s*>#is', ' ', $raw_content );
+		$no_sc       = strip_shortcodes( (string) $no_code );
+		$no_sc       = preg_replace( '/\[[^\]]+\]/', ' ', $no_sc );
+		$plain_only  = wp_strip_all_tags( (string) $no_sc, true );
 		$plain_only  = html_entity_decode( $plain_only, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-		$plain_only  = preg_replace( "/[ \t]+/", ' ', $plain_only );
-		$plain_only  = preg_replace( "/\n{3,}/", "\n\n", (string) $plain_only );
-		$plain_only  = trim( (string) $plain_only );
+		$plain_only  = trim( (string) preg_replace( '/\s+/', ' ', $plain_only ) );
+
+		// Usar el extracto explícito si existe; de lo contrario, un resumen breve de ~55 palabras limpias.
+		if ( has_excerpt( $page->ID ) ) {
+			$brief = trim( wp_strip_all_tags( get_the_excerpt( $page->ID ), true ) );
+		} else {
+			$brief = wp_trim_words( $plain_only, 55, '...' );
+		}
 
 		wp_send_json_success(
 			array(
 				'id'          => $page->ID,
 				'title'       => get_the_title( $page->ID ),
-				'description' => $plain_only,
+				'description' => $brief,
 				'url'         => esc_url_raw( (string) get_permalink( $page->ID ) ),
+			)
+		);
+	}
+
+	/**
+	 * Incrementa el contador de compartidos de un proyecto vía AJAX.
+	 *
+	 * @return void
+	 */
+	public function handle_share_project(): void {
+		CDP_Security::send_ajax_security_headers();
+
+		if ( ! check_ajax_referer( 'cdp_frontend_nonce', 'nonce', false ) ) {
+			wp_send_json_error( array( 'message' => __( 'Solicitud no autorizada.', 'cartera-proyectos' ) ), 403 );
+		}
+
+		$project_id = isset( $_POST['project_id'] ) ? absint( $_POST['project_id'] ) : 0;
+		$post       = $project_id > 0 ? get_post( $project_id ) : null;
+		if ( ! $post instanceof WP_Post || 'cdp_proyecto' !== $post->post_type || 'publish' !== $post->post_status ) {
+			wp_send_json_error( array( 'message' => __( 'Proyecto no válido.', 'cartera-proyectos' ) ), 404 );
+		}
+
+		$shares = absint( get_post_meta( $post->ID, '_cdp_compartidos', true ) ) + 1;
+		update_post_meta( $post->ID, '_cdp_compartidos', $shares );
+
+		wp_send_json_success(
+			array(
+				'id'          => $post->ID,
+				'compartidos' => $shares,
+			)
+		);
+	}
+
+	/**
+	 * Incrementa el contador de vistas cuando se abre un proyecto por enlace directo.
+	 *
+	 * @return void
+	 */
+	public function handle_track_view(): void {
+		CDP_Security::send_ajax_security_headers();
+
+		if ( ! check_ajax_referer( 'cdp_frontend_nonce', 'nonce', false ) ) {
+			wp_send_json_error( array( 'message' => __( 'Solicitud no autorizada.', 'cartera-proyectos' ) ), 403 );
+		}
+
+		$project_id = isset( $_POST['project_id'] ) ? absint( $_POST['project_id'] ) : 0;
+		$post       = $project_id > 0 ? get_post( $project_id ) : null;
+		if ( ! $post instanceof WP_Post || 'cdp_proyecto' !== $post->post_type || 'publish' !== $post->post_status ) {
+			wp_send_json_error( array( 'message' => __( 'Proyecto no válido.', 'cartera-proyectos' ) ), 404 );
+		}
+
+		$vistas = absint( get_post_meta( $post->ID, '_cdp_vistas', true ) ) + 1;
+		update_post_meta( $post->ID, '_cdp_vistas', $vistas );
+
+		wp_send_json_success(
+			array(
+				'id'     => $post->ID,
+				'vistas' => $vistas,
 			)
 		);
 	}
