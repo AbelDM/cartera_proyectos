@@ -35,96 +35,113 @@ class CDP_Metaboxes {
 
 	/**
 	 * Devuelve el catálogo oficial de los 17 Objetivos de Desarrollo Sostenible (ONU)
-	 * en español con sus colores HEX institucionales.
+	 * en español con sus colores HEX institucionales y descripción breve.
 	 *
-	 * @return array<int, array{numero: int, nombre: string, color: string}>
+	 * @return array<int, array{numero: int, nombre: string, color: string, descripcion: string}>
 	 */
 	public static function get_ods_catalog(): array {
 		return array(
 			1  => array(
-				'numero' => 1,
-				'nombre' => __( 'Fin de la pobreza', 'cartera-proyectos' ),
-				'color'  => '#E5243B',
+				'numero'      => 1,
+				'nombre'      => __( 'Fin de la pobreza', 'cartera-proyectos' ),
+				'color'       => '#E5243B',
+				'descripcion' => __( 'Poner fin a la pobreza en todas sus formas en todo el mundo, garantizando protección social y acceso equitativo a recursos y servicios básicos.', 'cartera-proyectos' ),
 			),
 			2  => array(
-				'numero' => 2,
-				'nombre' => __( 'Hambre cero', 'cartera-proyectos' ),
-				'color'  => '#DDA63A',
+				'numero'      => 2,
+				'nombre'      => __( 'Hambre cero', 'cartera-proyectos' ),
+				'color'       => '#DDA63A',
+				'descripcion' => __( 'Poner fin al hambre, lograr la seguridad alimentaria, mejorar la nutrición infantil y comunitaria y promover la agricultura sostenible.', 'cartera-proyectos' ),
 			),
 			3  => array(
-				'numero' => 3,
-				'nombre' => __( 'Salud y bienestar', 'cartera-proyectos' ),
-				'color'  => '#4C9F38',
+				'numero'      => 3,
+				'nombre'      => __( 'Salud y bienestar', 'cartera-proyectos' ),
+				'color'       => '#4C9F38',
+				'descripcion' => __( 'Garantizar una vida sana y promover el bienestar físico y emocional para todas las personas en todas las edades.', 'cartera-proyectos' ),
 			),
 			4  => array(
-				'numero' => 4,
-				'nombre' => __( 'Educación de calidad', 'cartera-proyectos' ),
-				'color'  => '#C5192D',
+				'numero'      => 4,
+				'nombre'      => __( 'Educación de calidad', 'cartera-proyectos' ),
+				'color'       => '#C5192D',
+				'descripcion' => __( 'Garantizar una educación inclusiva, equitativa y de calidad, promoviendo oportunidades de aprendizaje durante toda la vida.', 'cartera-proyectos' ),
 			),
 			5  => array(
-				'numero' => 5,
-				'nombre' => __( 'Igualdad de género', 'cartera-proyectos' ),
-				'color'  => '#FF3A21',
+				'numero'      => 5,
+				'nombre'      => __( 'Igualdad de género', 'cartera-proyectos' ),
+				'color'       => '#FF3A21',
+				'descripcion' => __( 'Lograr la igualdad entre los géneros y empoderar a todas las mujeres y niñas, eliminando toda forma de discriminación y violencia.', 'cartera-proyectos' ),
 			),
 			6  => array(
-				'numero' => 6,
-				'nombre' => __( 'Agua limpia y saneamiento', 'cartera-proyectos' ),
-				'color'  => '#26BDE2',
+				'numero'      => 6,
+				'nombre'      => __( 'Agua limpia y saneamiento', 'cartera-proyectos' ),
+				'color'       => '#26BDE2',
+				'descripcion' => __( 'Garantizar la disponibilidad de agua segura, su gestión sostenible y el saneamiento digno para todas las comunidades.', 'cartera-proyectos' ),
 			),
 			7  => array(
-				'numero' => 7,
-				'nombre' => __( 'Energía asequible y no contaminante', 'cartera-proyectos' ),
-				'color'  => '#FCC30B',
+				'numero'      => 7,
+				'nombre'      => __( 'Energía asequible y no contaminante', 'cartera-proyectos' ),
+				'color'       => '#FCC30B',
+				'descripcion' => __( 'Garantizar el acceso a una energía asequible, segura, sostenible y moderna que impulse el desarrollo comunitario sin dañar el ambiente.', 'cartera-proyectos' ),
 			),
 			8  => array(
-				'numero' => 8,
-				'nombre' => __( 'Trabajo decente y crecimiento económico', 'cartera-proyectos' ),
-				'color'  => '#A21942',
+				'numero'      => 8,
+				'nombre'      => __( 'Trabajo decente y crecimiento económico', 'cartera-proyectos' ),
+				'color'       => '#A21942',
+				'descripcion' => __( 'Promover el crecimiento económico inclusivo y sostenible, el empleo pleno y productivo y el trabajo decente para todos.', 'cartera-proyectos' ),
 			),
 			9  => array(
-				'numero' => 9,
-				'nombre' => __( 'Industria, innovación e infraestructura', 'cartera-proyectos' ),
-				'color'  => '#FD6925',
+				'numero'      => 9,
+				'nombre'      => __( 'Industria, innovación e infraestructura', 'cartera-proyectos' ),
+				'color'       => '#FD6925',
+				'descripcion' => __( 'Construir infraestructuras resilientes, promover la industrialización sostenible y fomentar la innovación tecnológica y social.', 'cartera-proyectos' ),
 			),
 			10 => array(
-				'numero' => 10,
-				'nombre' => __( 'Reducción de las desigualdades', 'cartera-proyectos' ),
-				'color'  => '#DD1367',
+				'numero'      => 10,
+				'nombre'      => __( 'Reducción de las desigualdades', 'cartera-proyectos' ),
+				'color'       => '#DD1367',
+				'descripcion' => __( 'Reducir la desigualdad en y entre los países, promoviendo la inclusión social, económica y política de todas las personas.', 'cartera-proyectos' ),
 			),
 			11 => array(
-				'numero' => 11,
-				'nombre' => __( 'Ciudades y comunidades sostenibles', 'cartera-proyectos' ),
-				'color'  => '#FD9D24',
+				'numero'      => 11,
+				'nombre'      => __( 'Ciudades y comunidades sostenibles', 'cartera-proyectos' ),
+				'color'       => '#FD9D24',
+				'descripcion' => __( 'Lograr que las ciudades y los asentamientos humanos sean inclusivos, seguros, resilientes y sostenibles.', 'cartera-proyectos' ),
 			),
 			12 => array(
-				'numero' => 12,
-				'nombre' => __( 'Producción y consumo responsables', 'cartera-proyectos' ),
-				'color'  => '#BF8B2E',
+				'numero'      => 12,
+				'nombre'      => __( 'Producción y consumo responsables', 'cartera-proyectos' ),
+				'color'       => '#BF8B2E',
+				'descripcion' => __( 'Garantizar modalidades de consumo y producción sostenibles, reduciendo residuos y usando los recursos naturales con responsabilidad.', 'cartera-proyectos' ),
 			),
 			13 => array(
-				'numero' => 13,
-				'nombre' => __( 'Acción por el clima', 'cartera-proyectos' ),
-				'color'  => '#3F7E44',
+				'numero'      => 13,
+				'nombre'      => __( 'Acción por el clima', 'cartera-proyectos' ),
+				'color'       => '#3F7E44',
+				'descripcion' => __( 'Adoptar medidas urgentes para combatir el cambio climático y sus efectos, fortaleciendo la resiliencia y educación ambiental.', 'cartera-proyectos' ),
 			),
 			14 => array(
-				'numero' => 14,
-				'nombre' => __( 'Vida submarina', 'cartera-proyectos' ),
-				'color'  => '#0A97D9',
+				'numero'      => 14,
+				'nombre'      => __( 'Vida submarina', 'cartera-proyectos' ),
+				'color'       => '#0A97D9',
+				'descripcion' => __( 'Conservar y utilizar de forma sostenible los océanos, mares, ríos y recursos acuáticos para el desarrollo sostenible.', 'cartera-proyectos' ),
 			),
 			15 => array(
-				'numero' => 15,
-				'nombre' => __( 'Vida de ecosistemas terrestres', 'cartera-proyectos' ),
-				'color'  => '#56C02B',
+				'numero'      => 15,
+				'nombre'      => __( 'Vida de ecosistemas terrestres', 'cartera-proyectos' ),
+				'color'       => '#56C02B',
+				'descripcion' => __( 'Proteger, restablecer y promover el uso sostenible de los bosques y ecosistemas terrestres, frenando la pérdida de biodiversidad.', 'cartera-proyectos' ),
 			),
 			16 => array(
-				'numero' => 16,
-				'nombre' => __( 'Paz, justicia e instituciones sólidas', 'cartera-proyectos' ),
-				'color'  => '#00689D',
+				'numero'      => 16,
+				'nombre'      => __( 'Paz, justicia e instituciones sólidas', 'cartera-proyectos' ),
+				'color'       => '#00689D',
+				'descripcion' => __( 'Promover sociedades pacíficas e inclusivas, proteger a la infancia contra toda violencia y construir instituciones transparentes y eficaces.', 'cartera-proyectos' ),
 			),
 			17 => array(
-				'numero' => 17,
-				'nombre' => __( 'Alianzas para lograr los objetivos', 'cartera-proyectos' ),
-				'color'  => '#19486A',
+				'numero'      => 17,
+				'nombre'      => __( 'Alianzas para lograr los objetivos', 'cartera-proyectos' ),
+				'color'       => '#19486A',
+				'descripcion' => __( 'Fortalecer los medios de implementación y revitalizar las alianzas institucionales, comunitarias e internacionales para el desarrollo sostenible.', 'cartera-proyectos' ),
 			),
 		);
 	}
@@ -555,6 +572,29 @@ class CDP_Metaboxes {
 
 				<div class="cdp-admin-map-canvas" data-cdp-admin-map></div>
 
+				<?php $saved_points = self::get_saved_map_points(); ?>
+				<?php if ( ! empty( $saved_points ) ) : ?>
+					<div class="cdp-saved-points-box">
+						<span class="cdp-saved-points-box__label"><?php esc_html_e( 'Lugares de intervención guardados (haz clic para agregar a este proyecto):', 'cartera-proyectos' ); ?></span>
+						<div class="cdp-saved-points-chips">
+							<?php foreach ( $saved_points as $sp ) : ?>
+								<button
+									type="button"
+									class="cdp-saved-point-chip"
+									data-cdp-reuse-point
+									data-nombre="<?php echo esc_attr( $sp['nombre'] ); ?>"
+									data-lat="<?php echo esc_attr( (string) $sp['lat'] ); ?>"
+									data-lng="<?php echo esc_attr( (string) $sp['lng'] ); ?>"
+									data-nota="<?php echo esc_attr( $sp['nota'] ); ?>"
+								>
+									<span class="dashicons dashicons-location" aria-hidden="true"></span>
+									<span><?php echo esc_html( $sp['nombre'] ); ?></span>
+								</button>
+							<?php endforeach; ?>
+						</div>
+					</div>
+				<?php endif; ?>
+
 				<div class="cdp-points-list" data-cdp-points-list>
 					<?php foreach ( $meta['puntos_mapa'] as $point ) : ?>
 						<div class="cdp-point-row" data-cdp-point-item>
@@ -727,13 +767,50 @@ class CDP_Metaboxes {
 				'nota'   => $p_notas[ $i ] ?? '',
 			);
 		}
-		update_post_meta( $post_id, '_cdp_puntos_mapa', CDP_Security::sanitize_map_points( $raw_points ) );
+		$clean_points = CDP_Security::sanitize_map_points( $raw_points );
+		update_post_meta( $post_id, '_cdp_puntos_mapa', $clean_points );
+		if ( ! empty( $clean_points ) ) {
+			self::merge_saved_map_points( $clean_points );
+		}
 
 		// Guardar galería de imágenes de referencia del popup.
 		$raw_galeria = isset( $_POST['cdp_galeria'] ) && is_array( $_POST['cdp_galeria'] )
 			? array_map( 'esc_url_raw', wp_unslash( $_POST['cdp_galeria'] ) )
 			: array();
 		update_post_meta( $post_id, '_cdp_galeria', CDP_Security::sanitize_image_urls( $raw_galeria ) );
+	}
+
+	/**
+	 * Devuelve la biblioteca global de puntos de intervención guardados para reutilizar.
+	 *
+	 * @return array<int, array{nombre: string, lat: float, lng: float, nota: string}>
+	 */
+	public static function get_saved_map_points(): array {
+		$saved = get_option( 'cdp_saved_map_points', array() );
+		return CDP_Security::sanitize_map_points( $saved );
+	}
+
+	/**
+	 * Fusiona nuevos puntos de intervención en la biblioteca global evitando duplicados.
+	 *
+	 * @param array<int, array{nombre: string, lat: float, lng: float, nota: string}> $new_points Puntos nuevos.
+	 * @return void
+	 */
+	public static function merge_saved_map_points( array $new_points ): void {
+		$existing = self::get_saved_map_points();
+		$index    = array();
+
+		foreach ( $existing as $pt ) {
+			$key           = strtolower( trim( $pt['nombre'] ) ) . '|' . round( (float) $pt['lat'], 4 ) . '|' . round( (float) $pt['lng'], 4 );
+			$index[ $key ] = $pt;
+		}
+
+		foreach ( $new_points as $pt ) {
+			$key           = strtolower( trim( $pt['nombre'] ) ) . '|' . round( (float) $pt['lat'], 4 ) . '|' . round( (float) $pt['lng'], 4 );
+			$index[ $key ] = $pt;
+		}
+
+		update_option( 'cdp_saved_map_points', array_values( $index ), false );
 	}
 
 	/**

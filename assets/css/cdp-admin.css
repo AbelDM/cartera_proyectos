@@ -590,6 +590,57 @@
 	max-width: 180px;
 }
 
+.cdp-saved-points-box {
+	padding: 10px 12px;
+	margin-bottom: 12px;
+	background: #f8fafc;
+	border: 1px dashed #cbd5e1;
+	border-radius: 8px;
+}
+
+.cdp-saved-points-box__label {
+	display: block;
+	font-size: 12px;
+	font-weight: 600;
+	color: #334155;
+	margin-bottom: 8px;
+}
+
+.cdp-saved-points-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.cdp-saved-point-chip {
+	appearance: none;
+	border: 1px solid #cbd5e1;
+	background: #ffffff;
+	color: #0f4c5c;
+	font-size: 12px;
+	font-weight: 600;
+	padding: 4px 10px;
+	border-radius: 999px;
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.cdp-saved-point-chip:hover,
+.cdp-saved-point-chip.is-added {
+	background: #0f4c5c;
+	border-color: #0f4c5c;
+	color: #ffffff;
+}
+
+.cdp-saved-point-chip .dashicons {
+	font-size: 14px;
+	width: 14px;
+	height: 14px;
+}
+
 .cdp-setting-item--full {
 	margin-top: 16px;
 }

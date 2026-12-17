@@ -133,6 +133,17 @@ class CDP_Admin_Pages {
 		$ods_tamano_popup = isset( $input['ods_tamano_popup'] ) ? absint( $input['ods_tamano_popup'] ) : 56;
 		$ods_tamano_popup = min( max( $ods_tamano_popup, 28 ), 100 );
 
+		$linea_colores = array();
+		if ( isset( $input['linea_colores'] ) && is_array( $input['linea_colores'] ) ) {
+			foreach ( $input['linea_colores'] as $term_id => $hex ) {
+				$tid       = absint( $term_id );
+				$clean_hex = sanitize_hex_color( (string) $hex );
+				if ( $tid > 0 && is_string( $clean_hex ) && '' !== $clean_hex ) {
+					$linea_colores[ $tid ] = $clean_hex;
+				}
+			}
+		}
+
 		$allowed_icons = array_keys( CDP_Plugin::get_lucide_icons() );
 
 		$card_btn_texto = isset( $input['card_btn_texto'] ) ? sanitize_text_field( (string) $input['card_btn_texto'] ) : '';
@@ -193,6 +204,7 @@ class CDP_Admin_Pages {
 			'ods_icons'                     => $ods_icons,
 			'ods_tamano_tarjeta'            => $ods_tamano_tarjeta,
 			'ods_tamano_popup'              => $ods_tamano_popup,
+			'linea_colores'                 => $linea_colores,
 			'card_btn_texto'                => $card_btn_texto,
 			'card_btn_tamano'               => $card_btn_tamano,
 			'card_btn_bg'                   => CDP_Security::sanitize_hex_color_safe( (string) ( $input['card_btn_bg'] ?? '' ), '#0F4C5C' ),
@@ -386,6 +398,39 @@ class CDP_Admin_Pages {
 							</div>
 						</div>
 					</div>
+
+					<?php
+					$lineas_terms = get_terms(
+						array(
+							'taxonomy'   => 'cdp_linea_accion',
+							'hide_empty' => false,
+							'orderby'    => 'name',
+							'order'      => 'ASC',
+						)
+					);
+					if ( ! is_wp_error( $lineas_terms ) && ! empty( $lineas_terms ) ) :
+						?>
+						<div class="cdp-compact-section">
+							<h3><?php esc_html_e( 'Colores por Línea de Acción', 'cartera-proyectos' ); ?></h3>
+							<div class="cdp-settings-grid cdp-settings-grid--4">
+								<?php foreach ( $lineas_terms as $linea_term ) : ?>
+									<?php $term_color = CDP_Plugin::get_linea_color( $linea_term ); ?>
+									<div class="cdp-setting-item">
+										<label for="cdp_linea_color_<?php echo esc_attr( (string) $linea_term->term_id ); ?>"><?php echo esc_html( $linea_term->name ); ?></label>
+										<div class="cdp-color-row">
+											<input
+												type="color"
+												id="cdp_linea_color_<?php echo esc_attr( (string) $linea_term->term_id ); ?>"
+												name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[linea_colores][<?php echo esc_attr( (string) $linea_term->term_id ); ?>]"
+												value="<?php echo esc_attr( $term_color ); ?>"
+											/>
+											<code><?php echo esc_html( strtoupper( $term_color ) ); ?></code>
+										</div>
+									</div>
+								<?php endforeach; ?>
+							</div>
+						</div>
+					<?php endif; ?>
 				</div>
 
 				<!-- PESTAÑA 2: TÍTULOS Y BOTONES -->

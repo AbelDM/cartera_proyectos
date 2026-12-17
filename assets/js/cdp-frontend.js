@@ -14,7 +14,26 @@
 	const cardBtnCfg = config.cardButton || {};
 	const modalBtnCfg = config.modalButton || {};
 	const lucideIcons = config.lucideIcons || {};
+	const odsCatalog = config.odsCatalog || {};
 	const projectCache = new Map();
+
+	/**
+	 * Formatea una lista de regiones en español natural (ej. "en Loreto y Lima").
+	 *
+	 * @param {string[]} regiones
+	 * @returns {string}
+	 */
+	function formatRegionesPhrase(regiones) {
+		if (!Array.isArray(regiones) || regiones.length === 0) {
+			return '';
+		}
+		if (regiones.length === 1) {
+			return ' en ' + regiones[0];
+		}
+		const last = regiones[regiones.length - 1];
+		const rest = regiones.slice(0, -1).join(', ');
+		return ' en ' + rest + ' y ' + last;
+	}
 	let leafletLoadPromise = null;
 
 	/**
@@ -367,17 +386,22 @@
 				.map((proj) => {
 					const isSelected = selectedMapProjectId === proj.id;
 					const ptsCount = Array.isArray(proj.puntos) ? proj.puntos.length : 0;
+					const regionSuffix = formatRegionesPhrase(proj.regiones);
 					let ptsBadge = i18n.mapNoPoints || 'Sin lugares asignados';
 					if (proj.alcance_nacional && ptsCount > 0) {
 						ptsBadge =
 							(proj.pais_nombre || 'Perú') +
 							' · ' +
 							ptsCount +
-							(ptsCount === 1 ? ' lugar de intervención' : ' lugares de intervención');
+							(ptsCount === 1 ? ' lugar de intervención' : ' lugares de intervención') +
+							regionSuffix;
 					} else if (proj.alcance_nacional) {
 						ptsBadge = 'Alcance Nacional (' + (proj.pais_nombre || 'Perú') + ')';
 					} else if (ptsCount > 0) {
-						ptsBadge = ptsCount + (ptsCount === 1 ? ' lugar de intervención' : ' lugares de intervención');
+						ptsBadge =
+							ptsCount +
+							(ptsCount === 1 ? ' lugar de intervención' : ' lugares de intervención') +
+							regionSuffix;
 					}
 
 					const useExternal = proj.comportamiento_boton === 'url' && proj.url_externa;
@@ -833,7 +857,16 @@
 			let tagsHtml = '<span class="cdp-modal__status ' + statusClass + '">' + escapeHtml(data.estado_label) + '</span>';
 			if (Array.isArray(data.lineas)) {
 				data.lineas.forEach((linea) => {
-					tagsHtml += '<span class="cdp-modal__tag">' + escapeHtml(linea) + '</span>';
+					const nombre = typeof linea === 'string' ? linea : linea && linea.nombre ? linea.nombre : '';
+					const color = typeof linea === 'object' && linea && linea.color ? linea.color : '';
+					if (nombre) {
+						tagsHtml +=
+							'<span class="cdp-modal__tag cdp-modal__tag--linea" ' +
+							(color ? 'style="background-color:' + escapeHtml(color) + ';color:#ffffff;"' : '') +
+							'>' +
+							escapeHtml(nombre) +
+							'</span>';
+					}
 				});
 			}
 			if (Array.isArray(data.lugares)) {
@@ -842,29 +875,46 @@
 				});
 			}
 
-			const metaBoxes = [];
+			// Bloque institucional compacto y elegante: fila rápida (Periodo + Co-ejecutor) + tarjetas de actores/logos.
+			const quickItems = [];
 			if (data.periodo) {
-				metaBoxes.push(
-					'<div class="cdp-modal__meta-box"><span class="cdp-modal__meta-label">' +
+				quickItems.push(
+					'<div class="cdp-modal__quick-item">' +
+						'<span class="cdp-modal__meta-label">' +
 						escapeHtml(i18n.periodo || 'Periodo') +
-						'</span><span class="cdp-modal__meta-value">' +
+						'</span>' +
+						'<span class="cdp-modal__quick-val">' +
 						escapeHtml(data.periodo) +
-						'</span></div>'
+						'</span>' +
+						'</div>'
 				);
 			}
+			if (data.co_ejecutor) {
+				quickItems.push(
+					'<div class="cdp-modal__quick-item">' +
+						'<span class="cdp-modal__meta-label">' +
+						escapeHtml(i18n.coEjecutor || 'Co-ejecutor') +
+						'</span>' +
+						'<span class="cdp-modal__quick-val">' +
+						escapeHtml(data.co_ejecutor) +
+						'</span>' +
+						'</div>'
+				);
+			}
+
+			const actorCards = [];
 			if (data.ejecutor || (Array.isArray(data.ejecutor_logos) && data.ejecutor_logos.length > 0)) {
 				const logoCount = Array.isArray(data.ejecutor_logos) ? data.ejecutor_logos.length : 0;
 				const textHasMultiple =
 					typeof data.ejecutor === 'string' &&
-					(/(,|;|\n|\s+\/\s+|\s+y\s+)/i.test(data.ejecutor.trim()));
+					/(,|;|\n|\s+\/\s+|\s+y\s+)/i.test(data.ejecutor.trim());
 				const ejecutorLabel =
 					logoCount > 1 || textHasMultiple
 						? i18n.ejecutores || 'Ejecutores'
 						: i18n.ejecutor || 'Ejecutor';
-				metaBoxes.push(
-					'<div class="cdp-modal__meta-box ' +
-						(logoCount > 0 ? 'cdp-modal__meta-box--full' : '') +
-						'"><span class="cdp-modal__meta-label">' +
+				actorCards.push(
+					'<div class="cdp-modal__actor-card">' +
+						'<span class="cdp-modal__meta-label">' +
 						escapeHtml(ejecutorLabel) +
 						'</span>' +
 						(data.ejecutor ? '<span class="cdp-modal__meta-value">' + escapeHtml(data.ejecutor) + '</span>' : '') +
@@ -872,19 +922,11 @@
 						'</div>'
 				);
 			}
-			if (data.co_ejecutor) {
-				metaBoxes.push(
-					'<div class="cdp-modal__meta-box"><span class="cdp-modal__meta-label">' +
-						escapeHtml(i18n.coEjecutor || 'Co-ejecutor') +
-						'</span><span class="cdp-modal__meta-value">' +
-						escapeHtml(data.co_ejecutor) +
-						'</span></div>'
-				);
-			}
 			if (data.apoyo || (Array.isArray(data.apoyo_logos) && data.apoyo_logos.length > 0)) {
 				const apoyoLabel = i18n.apoyo || 'Con el apoyo de';
-				metaBoxes.push(
-					'<div class="cdp-modal__meta-box cdp-modal__meta-box--full"><span class="cdp-modal__meta-label">' +
+				actorCards.push(
+					'<div class="cdp-modal__actor-card">' +
+						'<span class="cdp-modal__meta-label">' +
 						escapeHtml(apoyoLabel) +
 						'</span>' +
 						(data.apoyo ? '<span class="cdp-modal__meta-value">' + escapeHtml(data.apoyo) + '</span>' : '') +
@@ -894,8 +936,9 @@
 			}
 			if (data.auspicio || (Array.isArray(data.auspicio_logos) && data.auspicio_logos.length > 0)) {
 				const auspicioLabel = i18n.auspicio || 'Con el auspicio de';
-				metaBoxes.push(
-					'<div class="cdp-modal__meta-box cdp-modal__meta-box--full"><span class="cdp-modal__meta-label">' +
+				actorCards.push(
+					'<div class="cdp-modal__actor-card">' +
+						'<span class="cdp-modal__meta-label">' +
 						escapeHtml(auspicioLabel) +
 						'</span>' +
 						(data.auspicio ? '<span class="cdp-modal__meta-value">' + escapeHtml(data.auspicio) + '</span>' : '') +
@@ -904,7 +947,14 @@
 				);
 			}
 
-			const metaGridHtml = metaBoxes.length > 0 ? '<div class="cdp-modal__meta-grid">' + metaBoxes.join('') + '</div>' : '';
+			let metaGridHtml = '';
+			if (quickItems.length > 0 || actorCards.length > 0) {
+				metaGridHtml =
+					'<div class="cdp-modal__institutional">' +
+					(quickItems.length > 0 ? '<div class="cdp-modal__quick-bar">' + quickItems.join('') + '</div>' : '') +
+					(actorCards.length > 0 ? '<div class="cdp-modal__actors-grid">' + actorCards.join('') + '</div>' : '') +
+					'</div>';
+			}
 
 			let odsHtml = '';
 			if (Array.isArray(data.ods) && data.ods.length > 0) {
@@ -914,16 +964,22 @@
 					const tip = 'ODS ' + ods.numero + ': ' + ods.nombre;
 					if (ods.icon) {
 						odsHtml +=
-							'<span class="cdp-modal__ods-icon" title="' +
+							'<button type="button" class="cdp-modal__ods-icon" data-cdp-ods-info="' +
+							escapeHtml(ods.numero) +
+							'" title="' +
+							escapeHtml(tip) +
+							'" aria-label="' +
 							escapeHtml(tip) +
 							'"><img src="' +
 							escapeHtml(ods.icon) +
 							'" alt="' +
 							escapeHtml(tip) +
-							'" loading="lazy" /></span>';
+							'" loading="lazy" /></button>';
 					} else {
 						odsHtml +=
-							'<span class="cdp-modal__ods-icon cdp-modal__ods-icon--fallback" style="background-color:' +
+							'<button type="button" class="cdp-modal__ods-icon cdp-modal__ods-icon--fallback" data-cdp-ods-info="' +
+							escapeHtml(ods.numero) +
+							'" style="background-color:' +
 							escapeHtml(ods.color) +
 							';" title="' +
 							escapeHtml(tip) +
@@ -931,7 +987,7 @@
 							escapeHtml(tip) +
 							'">' +
 							escapeHtml(ods.numero) +
-							'</span>';
+							'</button>';
 					}
 				});
 				odsHtml += '</div>';
@@ -1131,17 +1187,90 @@
 		});
 
 		document.addEventListener('keydown', (event) => {
-			if (event.key === 'Escape' && !modal.hidden && !document.getElementById('cdp-lightbox')) {
+			if (
+				event.key === 'Escape' &&
+				!modal.hidden &&
+				!document.getElementById('cdp-lightbox') &&
+				!document.getElementById('cdp-ods-popover')
+			) {
 				closeModal();
 			}
 		});
 	}
 
 	/**
-	 * Gestión global de compartir (Web Share API / Portapapeles) y conteo de vistas directas.
+	 * Popover informativo al hacer clic en cualquier ícono de ODS (en tarjetas o popup).
+	 *
+	 * @param {number|string} odsNum
+	 */
+	function openOdsPopover(odsNum) {
+		const ods = odsCatalog[odsNum] || odsCatalog[String(odsNum)];
+		if (!ods) {
+			return;
+		}
+
+		const existing = document.getElementById('cdp-ods-popover');
+		if (existing) {
+			existing.remove();
+		}
+
+		const pop = document.createElement('div');
+		pop.id = 'cdp-ods-popover';
+		pop.className = 'cdp-ods-popover';
+		pop.setAttribute('role', 'dialog');
+		pop.setAttribute('aria-modal', 'true');
+		pop.innerHTML =
+			'<div class="cdp-ods-popover__backdrop"></div>' +
+			'<div class="cdp-ods-popover__card">' +
+			'<div class="cdp-ods-popover__header" style="background-color:' +
+			escapeHtml(ods.color) +
+			';">' +
+			'<span class="cdp-ods-popover__badge">ODS ' +
+			escapeHtml(ods.numero) +
+			'</span>' +
+			'<button type="button" class="cdp-ods-popover__close" aria-label="Cerrar">&times;</button>' +
+			'</div>' +
+			'<div class="cdp-ods-popover__body">' +
+			'<h4>' +
+			escapeHtml(ods.nombre) +
+			'</h4>' +
+			'<p>' +
+			escapeHtml(ods.descripcion || '') +
+			'</p>' +
+			'</div>' +
+			'</div>';
+
+		const closePop = () => {
+			document.removeEventListener('keydown', onEsc);
+			pop.remove();
+		};
+		const onEsc = (e) => {
+			if (e.key === 'Escape') {
+				e.stopPropagation();
+				closePop();
+			}
+		};
+
+		const backdrop = pop.querySelector('.cdp-ods-popover__backdrop');
+		const closeBtn = pop.querySelector('.cdp-ods-popover__close');
+		if (backdrop) backdrop.addEventListener('click', closePop);
+		if (closeBtn) closeBtn.addEventListener('click', closePop);
+		document.addEventListener('keydown', onEsc);
+		document.body.appendChild(pop);
+	}
+
+	/**
+	 * Gestión global de compartir (Web Share API / Portapapeles), conteo de vistas y clics en ODS.
 	 */
 	function initEngagement() {
 		document.addEventListener('click', async (event) => {
+			const odsBtn = event.target.closest('[data-cdp-ods-info]');
+			if (odsBtn) {
+				event.preventDefault();
+				event.stopPropagation();
+				openOdsPopover(odsBtn.dataset.cdpOdsInfo || '');
+				return;
+			}
 			const shareBtn = event.target.closest('[data-cdp-share-btn]');
 			if (shareBtn) {
 				event.preventDefault();

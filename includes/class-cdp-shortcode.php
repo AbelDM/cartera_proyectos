@@ -108,6 +108,7 @@ class CDP_Shortcode {
 				'nonce'            => wp_create_nonce( 'cdp_frontend_nonce' ),
 				'portraitPosition' => (string) $settings['portada_posicion_vertical'],
 				'lucideIcons'      => $lucide_map,
+				'odsCatalog'       => CDP_Metaboxes::get_ods_catalog(),
 				'leaflet'          => array(
 					'cssUrl' => 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
 					'jsUrl'  => 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
@@ -255,14 +256,19 @@ class CDP_Shortcode {
 								</button>
 								<?php if ( ! is_wp_error( $lineas ) && ! empty( $lineas ) ) : ?>
 									<?php foreach ( $lineas as $linea ) : ?>
-										<?php $is_active = ( $linea_inicial === $linea->slug ); ?>
+										<?php
+										$is_active   = ( $linea_inicial === $linea->slug );
+										$linea_color = CDP_Plugin::get_linea_color( $linea );
+										?>
 										<button
 											type="button"
 											class="cdp-pill <?php echo $is_active ? 'is-active' : ''; ?>"
 											data-cdp-linea="<?php echo esc_attr( $linea->slug ); ?>"
 											aria-pressed="<?php echo $is_active ? 'true' : 'false'; ?>"
+											style="--cdp-pill-color: <?php echo esc_attr( $linea_color ); ?>;"
 										>
-											<?php echo esc_html( $linea->name ); ?>
+											<span class="cdp-pill__dot" style="background-color: <?php echo esc_attr( $linea_color ); ?>;" aria-hidden="true"></span>
+											<span><?php echo esc_html( $linea->name ); ?></span>
 										</button>
 									<?php endforeach; ?>
 								<?php endif; ?>
@@ -490,7 +496,9 @@ class CDP_Shortcode {
 		$lineas  = get_the_terms( $post_id, 'cdp_linea_accion' );
 		$lugares = get_the_terms( $post_id, 'cdp_lugar' );
 
-		$linea_label = ( ! is_wp_error( $lineas ) && ! empty( $lineas ) ) ? $lineas[0]->name : '';
+		$linea_term  = ( ! is_wp_error( $lineas ) && ! empty( $lineas ) && $lineas[0] instanceof WP_Term ) ? $lineas[0] : null;
+		$linea_label = $linea_term ? $linea_term->name : '';
+		$linea_color = $linea_term ? CDP_Plugin::get_linea_color( $linea_term ) : '';
 
 		// Mostrar todos los lugares de intervención cuando hay 2 o más (taxonomía, puntos manuales o alcance nacional).
 		$lugar_names = array();
@@ -570,7 +578,7 @@ class CDP_Shortcode {
 
 				<div class="cdp-card__badges-top">
 					<?php if ( '' !== $linea_label ) : ?>
-						<span class="cdp-badge cdp-badge--linea"><?php echo esc_html( $linea_label ); ?></span>
+						<span class="cdp-badge cdp-badge--linea" <?php echo '' !== $linea_color ? 'style="background-color:' . esc_attr( $linea_color ) . ';"' : ''; ?>><?php echo esc_html( $linea_label ); ?></span>
 					<?php else : ?>
 						<span></span>
 					<?php endif; ?>
@@ -639,23 +647,31 @@ class CDP_Shortcode {
 							$icon_url = ! empty( $ods_icons[ $ods_num ] ) ? (string) $ods_icons[ $ods_num ] : '';
 							?>
 							<?php if ( '' !== $icon_url ) : ?>
-								<span class="cdp-ods-icon" title="<?php echo esc_attr( $ods_tip ); ?>">
+								<button
+									type="button"
+									class="cdp-ods-icon"
+									data-cdp-ods-info="<?php echo esc_attr( (string) $ods_num ); ?>"
+									title="<?php echo esc_attr( $ods_tip ); ?>"
+									aria-label="<?php echo esc_attr( $ods_tip ); ?>"
+								>
 									<img
 										src="<?php echo esc_url( $icon_url ); ?>"
 										alt="<?php echo esc_attr( $ods_tip ); ?>"
 										loading="lazy"
 										decoding="async"
 									/>
-								</span>
+								</button>
 							<?php else : ?>
-								<span
+								<button
+									type="button"
 									class="cdp-ods-icon cdp-ods-icon--fallback"
+									data-cdp-ods-info="<?php echo esc_attr( (string) $ods_num ); ?>"
 									style="background-color: <?php echo esc_attr( $ods['color'] ); ?>;"
 									title="<?php echo esc_attr( $ods_tip ); ?>"
 									aria-label="<?php echo esc_attr( $ods_tip ); ?>"
 								>
 									<?php echo esc_html( (string) $ods_num ); ?>
-								</span>
+								</button>
 							<?php endif; ?>
 						<?php endforeach; ?>
 					</div>

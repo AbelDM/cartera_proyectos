@@ -3,7 +3,7 @@
  * Plugin Name:       Cartera de Proyectos
  * Plugin URI:        https://github.com/AbelDM/cartera_proyectos
  * Description:       Gestiona y exhibe un portafolio profesional de proyectos sociales, ambientales e institucionales con filtros AJAX, trazabilidad de aliados y alineamiento visual a los 17 ODS de la ONU.
- * Version:           1.7.0
+ * Version:           1.8.0
  * Requires at least: 6.0
  * Requires PHP:      8.1
  * Author:            Abel Daza
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Constantes globales del plugin.
  */
-define( 'CDP_VERSION', '1.7.0' );
+define( 'CDP_VERSION', '1.8.0' );
 define( 'CDP_PLUGIN_FILE', __FILE__ );
 define( 'CDP_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CDP_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -223,6 +223,8 @@ final class CDP_Plugin {
 			'ods_icons'                     => array(),
 			'ods_tamano_tarjeta'            => 34,
 			'ods_tamano_popup'              => 56,
+			// Colores personalizados por Línea de Acción (term_id => hex).
+			'linea_colores'                 => array(),
 			// Tamaño de logos institucionales en popup.
 			'logo_altura_popup'             => 40,
 			// Configuración del botón de la tarjeta (por defecto: VISTA RÁPIDA).
@@ -252,8 +254,41 @@ final class CDP_Plugin {
 		if ( ! is_array( $merged['ods_icons'] ) ) {
 			$merged['ods_icons'] = array();
 		}
+		if ( ! is_array( $merged['linea_colores'] ) ) {
+			$merged['linea_colores'] = array();
+		}
 
 		return $merged;
+	}
+
+	/**
+	 * Devuelve el color hexadecimal asignado a una Línea de Acción (configurado o paleta diferenciada).
+	 *
+	 * @param WP_Term $term Término de la taxonomía cdp_linea_accion.
+	 * @return string
+	 */
+	public static function get_linea_color( WP_Term $term ): string {
+		$settings = self::get_settings();
+		$custom   = is_array( $settings['linea_colores'] ?? null ) ? $settings['linea_colores'] : array();
+
+		if ( ! empty( $custom[ $term->term_id ] ) ) {
+			return CDP_Security::sanitize_hex_color_safe( (string) $custom[ $term->term_id ], '#0F4C5C' );
+		}
+
+		$slug_defaults = array(
+			'educacion'                 => '#1D4ED8',
+			'infancia-sin-violencia'    => '#BE185D',
+			'movilizacion-e-incidencia' => '#B45309',
+			'naturaleza'                => '#15803D',
+		);
+
+		$slug = sanitize_title( $term->slug );
+		if ( isset( $slug_defaults[ $slug ] ) ) {
+			return $slug_defaults[ $slug ];
+		}
+
+		$palette = array( '#0F4C5C', '#7C3AED', '#0E7490', '#C2410C', '#047857', '#4338CA', '#9D174D', '#0369A1' );
+		return $palette[ abs( (int) $term->term_id ) % count( $palette ) ];
 	}
 
 	/**

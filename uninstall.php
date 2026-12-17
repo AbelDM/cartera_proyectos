@@ -57,6 +57,8 @@ foreach ( $cdp_taxonomies as $cdp_taxonomy ) {
 // 3. Eliminar opciones y transients del plugin.
 delete_option( 'cdp_settings' );
 delete_option( 'cdp_default_terms_seeded' );
+delete_option( 'cdp_saved_map_points' );
+delete_option( 'cdp_db_version' );
 delete_transient( 'cdp_remote_update_info' );
 
 // 4. Eliminar archivo .htaccess generado dentro del directorio del plugin si existe.

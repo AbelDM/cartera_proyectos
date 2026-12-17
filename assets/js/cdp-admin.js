@@ -402,6 +402,32 @@
 			});
 		}
 
+		// Reutilizar lugares de intervención guardados previamente en otros proyectos.
+		mapPanel.querySelectorAll('[data-cdp-reuse-point]').forEach((chip) => {
+			chip.addEventListener('click', () => {
+				const nombre = chip.dataset.nombre || '';
+				const lat = chip.dataset.lat || '';
+				const lng = chip.dataset.lng || '';
+				const nota = chip.dataset.nota || '';
+
+				// Evitar duplicar exactamente el mismo punto en este proyecto.
+				let exists = false;
+				pointsList.querySelectorAll('[data-cdp-point-item]').forEach((row) => {
+					const rLat = ((row.querySelector('[data-cdp-point-lat]') || {}).value || '').trim();
+					const rLng = ((row.querySelector('[data-cdp-point-lng]') || {}).value || '').trim();
+					if (rLat === lat && rLng === lng) {
+						exists = true;
+					}
+				});
+
+				if (!exists) {
+					createPointRow(nombre, lat, lng, nota);
+					chip.classList.add('is-added');
+					window.setTimeout(() => chip.classList.remove('is-added'), 900);
+				}
+			});
+		});
+
 		pointsList.addEventListener('click', (event) => {
 			const btn = event.target.closest('[data-cdp-remove-point]');
 			if (!btn) {

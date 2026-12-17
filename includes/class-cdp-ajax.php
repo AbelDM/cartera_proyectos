@@ -139,7 +139,12 @@ class CDP_Ajax {
 		$lineas = array();
 		if ( ! is_wp_error( $lineas_terms ) && ! empty( $lineas_terms ) ) {
 			foreach ( $lineas_terms as $term ) {
-				$lineas[] = $term->name;
+				if ( $term instanceof WP_Term ) {
+					$lineas[] = array(
+						'nombre' => $term->name,
+						'color'  => CDP_Plugin::get_linea_color( $term ),
+					);
+				}
 			}
 		}
 
@@ -291,6 +296,14 @@ class CDP_Ajax {
 					}
 				}
 
+				$regiones = array();
+				if ( ! is_wp_error( $lugares_terms ) && ! empty( $lugares_terms ) ) {
+					foreach ( $lugares_terms as $r_term ) {
+						$regiones[] = $r_term->name;
+					}
+					$regiones = array_values( array_unique( $regiones ) );
+				}
+
 				$projects[] = array(
 					'id'                   => $post->ID,
 					'titulo'               => get_the_title( $post->ID ),
@@ -305,6 +318,7 @@ class CDP_Ajax {
 					'comportamiento_boton' => $meta['comportamiento_boton'],
 					'alcance_nacional'     => ! empty( $meta['alcance_nacional'] ),
 					'pais_nombre'          => (string) ( $meta['pais_nombre'] ?? __( 'Perú', 'cartera-proyectos' ) ),
+					'regiones'             => $regiones,
 					'puntos'               => $puntos,
 				);
 			}
