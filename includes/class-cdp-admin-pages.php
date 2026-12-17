@@ -949,41 +949,4 @@ class CDP_Admin_Pages {
 		</div>
 		<?php
 	}
-
-	/**
-	 * Renderiza un selector gráfico interactivo de íconos Lucide (open source).
-	 *
-	 * @param string                                          $input_name Nombre del campo radio.
-	 * @param string                                          $selected   Clave de ícono seleccionada.
-	 * @param array<string, array{label: string, svg: string}> $icons      Catálogo de íconos Lucide.
-	 * @return void
-	 */
-	private function render_visual_icon_picker( string $input_name, string $selected, array $icons ): void {
-		?>
-		<div class="cdp-icon-picker-grid" data-cdp-icon-picker>
-			<?php foreach ( $icons as $icon_key => $icon_data ) : ?>
-				<?php $is_active = ( $selected === $icon_key ); ?>
-				<label class="cdp-icon-option <?php echo $is_active ? 'is-selected' : ''; ?>" title="<?php echo esc_attr( $icon_data['label'] ); ?>">
-					<input
-						type="radio"
-						name="<?php echo esc_attr( $input_name ); ?>"
-						value="<?php echo esc_attr( $icon_key ); ?>"
-						<?php checked( $is_active ); ?>
-					/>
-					<span class="cdp-icon-option__glyph">
-						<?php
-						if ( '' !== $icon_data['svg'] ) {
-							// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG estático de catálogo Lucide interno.
-							echo $icon_data['svg'];
-						} else {
-							echo '<span class="cdp-icon-option__none">&Oslash;</span>';
-						}
-						?>
-					</span>
-					<span class="cdp-icon-option__label"><?php echo esc_html( $icon_data['label'] ); ?></span>
-				</label>
-			<?php endforeach; ?>
-		</div>
-		<?php
-	}
 }

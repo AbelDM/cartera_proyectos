@@ -3,7 +3,7 @@
  * Plugin Name:       Cartera de Proyectos
  * Plugin URI:        https://github.com/AbelDM/cartera_proyectos
  * Description:       Gestiona y exhibe un portafolio profesional de proyectos sociales, ambientales e institucionales con filtros AJAX, trazabilidad de aliados y alineamiento visual a los 17 ODS de la ONU.
- * Version:           1.2.1
+ * Version:           1.2.2
  * Requires at least: 6.0
  * Requires PHP:      8.1
  * Author:            Abel Daza
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Constantes globales del plugin.
  */
-define( 'CDP_VERSION', '1.2.1' );
+define( 'CDP_VERSION', '1.2.2' );
 define( 'CDP_PLUGIN_FILE', __FILE__ );
 define( 'CDP_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CDP_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
