@@ -151,6 +151,28 @@ class CDP_Security {
 	}
 
 	/**
+	 * Sanitiza una lista simple de URLs de imágenes (ej. galería de fotos de referencia).
+	 *
+	 * @param mixed $urls Lista de URLs recibida.
+	 * @return array<int, string>
+	 */
+	public static function sanitize_image_urls( mixed $urls ): array {
+		if ( ! is_array( $urls ) ) {
+			return array();
+		}
+
+		$clean = array();
+		foreach ( $urls as $url ) {
+			$sanitized = esc_url_raw( trim( (string) $url ) );
+			if ( '' !== $sanitized ) {
+				$clean[] = $sanitized;
+			}
+		}
+
+		return array_values( array_unique( $clean ) );
+	}
+
+	/**
 	 * Sanitiza una lista de puntos de intervención manuales en el mapa.
 	 *
 	 * @param mixed $points Lista de puntos recibida.

@@ -192,67 +192,119 @@
 		let debounceTimer = null;
 		let mapInstance = null;
 		let mapMarkersLayer = null;
-		let currentLocations = [];
+		let currentMapProjects = [];
+		let selectedMapProjectId = null;
 
-		function renderMapSidebar(locations, activeSlug) {
+		function plotProjectPointsOnMap(project) {
+			if (!mapInstance || !mapMarkersLayer || !window.L) {
+				return;
+			}
+			mapMarkersLayer.clearLayers();
+
+			if (!project || !Array.isArray(project.puntos) || project.puntos.length === 0) {
+				mapInstance.flyTo([-9.19, -75.0152], 5, { duration: 0.6 });
+				return;
+			}
+
+			const bounds = [];
+			const btnLabel = cardBtnCfg.text || 'VISTA RÁPIDA';
+
+			project.puntos.forEach((pt, idx) => {
+				const icon = window.L.divIcon({
+					className: 'cdp-leaflet-pin-wrap',
+					html: '<div class="cdp-map-marker is-active">' + escapeHtml(idx + 1) + '</div>',
+					iconSize: [34, 34],
+					iconAnchor: [17, 17],
+				});
+
+				const popupHtml =
+					'<div class="cdp-leaflet-popup">' +
+					'<strong>' +
+					escapeHtml(pt.nombre) +
+					'</strong>' +
+					(pt.nota ? '<p>' + escapeHtml(pt.nota) + '</p>' : '') +
+					'<button type="button" class="cdp-map-project-btn" data-cdp-open-modal="' +
+					escapeHtml(project.id) +
+					'">' +
+					escapeHtml(btnLabel) +
+					'</button>' +
+					'</div>';
+
+				const marker = window.L.marker([pt.lat, pt.lng], { icon: icon }).addTo(mapMarkersLayer);
+				marker.bindTooltip(escapeHtml(pt.nombre), {
+					direction: 'top',
+					offset: [0, -14],
+				});
+				marker.bindPopup(popupHtml);
+				bounds.push([pt.lat, pt.lng]);
+			});
+
+			window.setTimeout(() => {
+				mapInstance.invalidateSize();
+				if (bounds.length === 1) {
+					mapInstance.flyTo(bounds[0], 12, { duration: 0.7 });
+				} else if (bounds.length > 1) {
+					mapInstance.fitBounds(bounds, { padding: [45, 45], maxZoom: 13 });
+				}
+			}, 60);
+		}
+
+		function renderMapProjectsSidebar(projects) {
 			if (!mapSidebar) {
 				return;
 			}
-			if (!Array.isArray(locations) || locations.length === 0) {
+			if (!Array.isArray(projects) || projects.length === 0) {
 				mapSidebar.innerHTML =
 					'<h3 class="cdp-map-sidebar__heading">' +
-					escapeHtml(i18n.mapPlacesTitle || 'Lugares de intervención en Perú') +
+					escapeHtml(i18n.mapPlacesTitle || 'Proyectos en el mapa') +
 					'</h3><p class="cdp-map-sidebar__empty">' +
-					escapeHtml(i18n.mapEmpty || 'No hay lugares geolocalizados para los filtros actuales.') +
+					escapeHtml(i18n.mapEmpty || 'No se encontraron proyectos para los filtros actuales.') +
 					'</p>';
 				return;
 			}
 
-			const selectedLoc =
-				locations.find((loc) => loc.slug === activeSlug) || locations[0];
-
-			const pillsHtml = locations
-				.map(
-					(loc) =>
-						'<button type="button" class="cdp-map-loc-btn ' +
-						(loc.slug === selectedLoc.slug ? 'is-active' : '') +
-						'" data-cdp-map-loc="' +
-						escapeHtml(loc.slug) +
-						'"><span>' +
-						escapeHtml(loc.nombre) +
-						'</span><span class="cdp-map-loc-count">' +
-						escapeHtml(loc.proyectos.length) +
-						'</span></button>'
-				)
-				.join('');
-
 			const btnLabel = cardBtnCfg.text || 'VISTA RÁPIDA';
-			const projectsHtml = selectedLoc.proyectos
+			const itemsHtml = projects
 				.map((proj) => {
+					const isSelected = selectedMapProjectId === proj.id;
+					const ptsCount = Array.isArray(proj.puntos) ? proj.puntos.length : 0;
+					const ptsBadge =
+						ptsCount > 0
+							? ptsCount + (ptsCount === 1 ? ' punto' : ' puntos')
+							: i18n.mapNoPoints || 'Sin puntos asignados';
 					const useExternal = proj.comportamiento_boton === 'url' && proj.url_externa;
 					const actionHtml = useExternal
 						? '<a href="' +
 						  escapeHtml(proj.url_externa) +
-						  '" target="_blank" rel="noopener noreferrer" class="cdp-map-project-btn">' +
+						  '" target="_blank" rel="noopener noreferrer" class="cdp-map-project-btn" data-cdp-stop-select>' +
 						  escapeHtml(btnLabel) +
 						  '</a>'
 						: '<button type="button" class="cdp-map-project-btn" data-cdp-open-modal="' +
 						  escapeHtml(proj.id) +
-						  '">' +
+						  '" data-cdp-stop-select>' +
 						  escapeHtml(btnLabel) +
 						  '</button>';
 
 					return (
-						'<div class="cdp-map-project-item">' +
+						'<div class="cdp-map-project-item ' +
+						(isSelected ? 'is-selected' : '') +
+						'" data-cdp-map-project="' +
+						escapeHtml(proj.id) +
+						'" role="button" tabindex="0">' +
 						(proj.portada ? '<img src="' + escapeHtml(proj.portada) + '" alt="' + escapeHtml(proj.titulo) + '" loading="lazy" />' : '') +
 						'<div class="cdp-map-project-info">' +
 						'<h4>' +
 						escapeHtml(proj.titulo) +
 						'</h4>' +
 						'<div class="cdp-map-project-meta">' +
-						escapeHtml([proj.linea, proj.periodo, proj.estado_label, proj.nota].filter(Boolean).join(' · ')) +
+						escapeHtml([proj.linea, proj.periodo, proj.estado_label].filter(Boolean).join(' · ')) +
 						'</div>' +
+						'<div class="cdp-map-project-footer">' +
+						'<span class="cdp-map-points-pill">&#128205; ' +
+						escapeHtml(ptsBadge) +
+						'</span>' +
 						actionHtml +
+						'</div>' +
 						'</div>' +
 						'</div>'
 					);
@@ -261,13 +313,13 @@
 
 			mapSidebar.innerHTML =
 				'<h3 class="cdp-map-sidebar__heading">' +
-				escapeHtml(i18n.mapPlacesTitle || 'Lugares de intervención en Perú') +
+				escapeHtml(i18n.mapPlacesTitle || 'Proyectos en el mapa') +
 				'</h3>' +
-				'<div class="cdp-map-loc-pills">' +
-				pillsHtml +
-				'</div>' +
+				'<p class="cdp-map-sidebar__hint">' +
+				escapeHtml(i18n.mapSidebarHint || 'Selecciona un proyecto para ver sus puntos de intervención en el mapa.') +
+				'</p>' +
 				'<div class="cdp-map-project-list">' +
-				projectsHtml +
+				itemsHtml +
 				'</div>';
 		}
 
@@ -320,7 +372,8 @@
 					throw new Error('Invalid map payload');
 				}
 
-				currentLocations = payload.data.locations || [];
+				currentMapProjects = payload.data.projects || [];
+				selectedMapProjectId = null;
 				mapMarkersLayer.clearLayers();
 
 				if (countEl) {
@@ -328,37 +381,11 @@
 					countEl.textContent = total + ' ' + (total === 1 ? 'proyecto' : 'proyectos');
 				}
 
-				const bounds = [];
-				currentLocations.forEach((loc) => {
-					const icon = L.divIcon({
-						className: 'cdp-leaflet-pin-wrap',
-						html: '<div class="cdp-map-marker">' + escapeHtml(loc.proyectos.length) + '</div>',
-						iconSize: [34, 34],
-						iconAnchor: [17, 17],
-					});
-
-					const marker = L.marker([loc.lat, loc.lng], { icon: icon }).addTo(mapMarkersLayer);
-					marker.bindTooltip(escapeHtml(loc.nombre) + ' (' + loc.proyectos.length + ')', {
-						direction: 'top',
-						offset: [0, -14],
-					});
-					marker.on('click', () => {
-						renderMapSidebar(currentLocations, loc.slug);
-					});
-					bounds.push([loc.lat, loc.lng]);
-				});
-
-				renderMapSidebar(currentLocations, currentLocations[0] ? currentLocations[0].slug : '');
+				renderMapProjectsSidebar(currentMapProjects);
 
 				window.setTimeout(() => {
 					mapInstance.invalidateSize();
-					if (bounds.length === 1) {
-						mapInstance.setView(bounds[0], 11);
-					} else if (bounds.length > 1) {
-						mapInstance.fitBounds(bounds, { padding: [36, 36], maxZoom: 11 });
-					} else {
-						mapInstance.setView([-9.19, -75.0152], 5);
-					}
+					mapInstance.setView([-9.19, -75.0152], 5);
 				}, 80);
 			} catch (error) {
 				if (mapSidebar) {
@@ -371,16 +398,34 @@
 		}
 
 		if (mapSidebar) {
-			mapSidebar.addEventListener('click', (event) => {
-				const locBtn = event.target.closest('[data-cdp-map-loc]');
-				if (!locBtn) {
+			const handleProjectSelect = (target) => {
+				if (target.closest('[data-cdp-stop-select]')) {
 					return;
 				}
-				const slug = locBtn.dataset.cdpMapLoc || '';
-				const found = currentLocations.find((item) => item.slug === slug);
-				if (found && mapInstance) {
-					renderMapSidebar(currentLocations, slug);
-					mapInstance.flyTo([found.lat, found.lng], 11, { duration: 0.65 });
+				const card = target.closest('[data-cdp-map-project]');
+				if (!card) {
+					return;
+				}
+				const projId = parseInt(card.dataset.cdpMapProject || '0', 10);
+				const found = currentMapProjects.find((item) => item.id === projId);
+				if (found) {
+					selectedMapProjectId = found.id;
+					renderMapProjectsSidebar(currentMapProjects);
+					plotProjectPointsOnMap(found);
+				}
+			};
+
+			mapSidebar.addEventListener('click', (event) => {
+				handleProjectSelect(event.target);
+			});
+
+			mapSidebar.addEventListener('keydown', (event) => {
+				if (event.key === 'Enter' || event.key === ' ') {
+					const card = event.target.closest('[data-cdp-map-project]');
+					if (card && !event.target.closest('[data-cdp-stop-select]')) {
+						event.preventDefault();
+						handleProjectSelect(event.target);
+					}
 				}
 			});
 		}
@@ -745,6 +790,25 @@
 				odsHtml += '</div>';
 			}
 
+			let galleryHtml = '';
+			if (Array.isArray(data.galeria) && data.galeria.length > 0) {
+				galleryHtml += '<h4 class="cdp-modal__section-title">' + escapeHtml(i18n.galleryTitle || 'Imágenes de Referencia') + '</h4>';
+				galleryHtml += '<div class="cdp-modal__gallery">';
+				data.galeria.forEach((imgUrl, idx) => {
+					galleryHtml +=
+						'<button type="button" class="cdp-modal__gallery-btn" data-cdp-lightbox-idx="' +
+						escapeHtml(idx) +
+						'">' +
+						'<img src="' +
+						escapeHtml(imgUrl) +
+						'" alt="' +
+						escapeHtml(data.titulo) +
+						'" loading="lazy" />' +
+						'</button>';
+				});
+				galleryHtml += '</div>';
+			}
+
 			let ctaHtml = '';
 			if (data.url_externa) {
 				const btnSize = ['sm', 'md', 'lg'].includes(modalBtnCfg.size) ? modalBtnCfg.size : 'md';
@@ -784,10 +848,21 @@
 				'</h2>' +
 				(data.contenido ? '<div class="cdp-modal__description">' + data.contenido + '</div>' : '') +
 				metaGridHtml +
+				galleryHtml +
 				odsHtml +
 				ctaHtml +
 				'</div>' +
 				'</div>';
+
+			// Lightbox para las imágenes de referencia del popup.
+			if (Array.isArray(data.galeria) && data.galeria.length > 0) {
+				modalBody.querySelectorAll('[data-cdp-lightbox-idx]').forEach((btn) => {
+					btn.addEventListener('click', () => {
+						const startIdx = parseInt(btn.dataset.cdpLightboxIdx || '0', 10);
+						openLightbox(data.galeria, startIdx, data.titulo);
+					});
+				});
+			}
 
 			// Detección dinámica para SVGs o imágenes verticales al cargar en el popup.
 			const heroImg = modalBody.querySelector('.cdp-modal__hero img');
@@ -878,10 +953,96 @@
 		});
 
 		document.addEventListener('keydown', (event) => {
-			if (event.key === 'Escape' && !modal.hidden) {
+			if (event.key === 'Escape' && !modal.hidden && !document.getElementById('cdp-lightbox')) {
 				closeModal();
 			}
 		});
+	}
+
+	/**
+	 * Lightbox ligero y accesible para las fotos de referencia del popup.
+	 *
+	 * @param {string[]} images
+	 * @param {number} startIndex
+	 * @param {string} title
+	 */
+	function openLightbox(images, startIndex, title) {
+		if (!Array.isArray(images) || images.length === 0) {
+			return;
+		}
+		const existing = document.getElementById('cdp-lightbox');
+		if (existing) {
+			existing.remove();
+		}
+
+		let currentIndex = Math.max(0, Math.min(startIndex, images.length - 1));
+
+		const overlay = document.createElement('div');
+		overlay.id = 'cdp-lightbox';
+		overlay.className = 'cdp-lightbox';
+		overlay.setAttribute('role', 'dialog');
+		overlay.setAttribute('aria-modal', 'true');
+
+		const closeLightbox = () => {
+			document.removeEventListener('keydown', onKeyDown);
+			overlay.remove();
+		};
+
+		const renderSlide = () => {
+			overlay.innerHTML =
+				'<div class="cdp-lightbox__backdrop"></div>' +
+				'<div class="cdp-lightbox__inner">' +
+				'<button type="button" class="cdp-lightbox__close" aria-label="Cerrar">&times;</button>' +
+				(images.length > 1 ? '<button type="button" class="cdp-lightbox__nav cdp-lightbox__prev" aria-label="Anterior">&#8249;</button>' : '') +
+				'<img src="' +
+				escapeHtml(images[currentIndex]) +
+				'" alt="' +
+				escapeHtml(title) +
+				'" class="cdp-lightbox__img" />' +
+				(images.length > 1 ? '<button type="button" class="cdp-lightbox__nav cdp-lightbox__next" aria-label="Siguiente">&#8250;</button>' : '') +
+				'<div class="cdp-lightbox__counter">' +
+				(currentIndex + 1) +
+				' / ' +
+				images.length +
+				'</div>' +
+				'</div>';
+
+			const closeBtn = overlay.querySelector('.cdp-lightbox__close');
+			const backdrop = overlay.querySelector('.cdp-lightbox__backdrop');
+			const prevBtn = overlay.querySelector('.cdp-lightbox__prev');
+			const nextBtn = overlay.querySelector('.cdp-lightbox__next');
+
+			if (closeBtn) closeBtn.addEventListener('click', closeLightbox);
+			if (backdrop) backdrop.addEventListener('click', closeLightbox);
+			if (prevBtn) {
+				prevBtn.addEventListener('click', () => {
+					currentIndex = (currentIndex - 1 + images.length) % images.length;
+					renderSlide();
+				});
+			}
+			if (nextBtn) {
+				nextBtn.addEventListener('click', () => {
+					currentIndex = (currentIndex + 1) % images.length;
+					renderSlide();
+				});
+			}
+		};
+
+		const onKeyDown = (event) => {
+			if (event.key === 'Escape') {
+				closeLightbox();
+			} else if (event.key === 'ArrowLeft' && images.length > 1) {
+				currentIndex = (currentIndex - 1 + images.length) % images.length;
+				renderSlide();
+			} else if (event.key === 'ArrowRight' && images.length > 1) {
+				currentIndex = (currentIndex + 1) % images.length;
+				renderSlide();
+			}
+		};
+
+		document.addEventListener('keydown', onKeyDown);
+		renderSlide();
+		document.body.appendChild(overlay);
 	}
 
 	document.addEventListener('DOMContentLoaded', () => {

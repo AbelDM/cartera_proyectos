@@ -26,6 +26,8 @@ class CDP_Ajax {
 
 		add_action( 'wp_ajax_cdp_mapa_proyectos', array( $this, 'handle_map_projects' ) );
 		add_action( 'wp_ajax_nopriv_cdp_mapa_proyectos', array( $this, 'handle_map_projects' ) );
+
+		add_action( 'wp_ajax_cdp_importar_pagina', array( $this, 'handle_import_page_data' ) );
 	}
 
 	/**
@@ -191,7 +193,8 @@ class CDP_Ajax {
 				'periodo'      => $periodo,
 				'lineas'       => $lineas,
 				'lugares'      => $lugares,
-				'ods'          => $ods_items,
+				'ods'            => $ods_items,
+				'galeria'        => $meta['galeria'],
 				'url_externa'    => CDP_Metaboxes::resolve_project_url( $meta ),
 			)
 		);
@@ -231,8 +234,7 @@ class CDP_Ajax {
 			)
 		);
 
-		$locations = array();
-		$unmapped  = 0;
+		$projects = array();
 
 		if ( $query->have_posts() ) {
 			while ( $query->have_posts() ) {
@@ -245,19 +247,38 @@ class CDP_Ajax {
 				$meta          = CDP_Metaboxes::get_project_meta( $post->ID );
 				$manual_points = is_array( $meta['puntos_mapa'] ?? null ) ? $meta['puntos_mapa'] : array();
 				$lugares_terms = get_the_terms( $post->ID, 'cdp_lugar' );
+				$lineas_terms  = get_the_terms( $post->ID, 'cdp_linea_accion' );
+				$linea_name    = ( ! is_wp_error( $lineas_terms ) && ! empty( $lineas_terms ) ) ? $lineas_terms[0]->name : '';
+				$thumb_url     = get_the_post_thumbnail_url( $post->ID, 'medium' );
+				$periodo       = CDP_Security::format_periodo( $meta['anio_inicio'], $meta['anio_fin'] );
+				$resolved_url  = CDP_Metaboxes::resolve_project_url( $meta );
 
-				if ( empty( $manual_points ) && ( is_wp_error( $lugares_terms ) || empty( $lugares_terms ) ) ) {
-					$unmapped++;
-					continue;
+				$puntos = array();
+				if ( ! empty( $manual_points ) ) {
+					foreach ( $manual_points as $point ) {
+						$puntos[] = array(
+							'nombre' => (string) $point['nombre'],
+							'lat'    => (float) $point['lat'],
+							'lng'    => (float) $point['lng'],
+							'nota'   => (string) ( $point['nota'] ?? '' ),
+						);
+					}
+				} elseif ( ! is_wp_error( $lugares_terms ) && ! empty( $lugares_terms ) ) {
+					foreach ( $lugares_terms as $term ) {
+						$coords = CDP_Post_Types::resolve_lugar_coordinates( $term );
+						if ( null === $coords ) {
+							continue;
+						}
+						$puntos[] = array(
+							'nombre' => $term->name,
+							'lat'    => $coords['lat'],
+							'lng'    => $coords['lng'],
+							'nota'   => '',
+						);
+					}
 				}
 
-				$lineas_terms = get_the_terms( $post->ID, 'cdp_linea_accion' );
-				$linea_name   = ( ! is_wp_error( $lineas_terms ) && ! empty( $lineas_terms ) ) ? $lineas_terms[0]->name : '';
-				$thumb_url    = get_the_post_thumbnail_url( $post->ID, 'medium' );
-				$periodo      = CDP_Security::format_periodo( $meta['anio_inicio'], $meta['anio_fin'] );
-				$resolved_url = CDP_Metaboxes::resolve_project_url( $meta );
-
-				$project_summary = array(
+				$projects[] = array(
 					'id'                   => $post->ID,
 					'titulo'               => get_the_title( $post->ID ),
 					'portada'              => $thumb_url ? esc_url_raw( $thumb_url ) : '',
@@ -269,65 +290,71 @@ class CDP_Ajax {
 					'periodo'              => $periodo,
 					'url_externa'          => $resolved_url,
 					'comportamiento_boton' => $meta['comportamiento_boton'],
-					'nota'                 => '',
+					'puntos'               => $puntos,
 				);
-
-				$mapped_this_post = false;
-
-				if ( ! empty( $manual_points ) ) {
-					foreach ( $manual_points as $point ) {
-						$mapped_this_post = true;
-						$loc_key          = sanitize_title( $point['nombre'] . '-' . round( (float) $point['lat'], 4 ) . '-' . round( (float) $point['lng'], 4 ) );
-
-						if ( ! isset( $locations[ $loc_key ] ) ) {
-							$locations[ $loc_key ] = array(
-								'slug'      => $loc_key,
-								'nombre'    => $point['nombre'],
-								'lat'       => (float) $point['lat'],
-								'lng'       => (float) $point['lng'],
-								'proyectos' => array(),
-							);
-						}
-
-						$summary_with_note         = $project_summary;
-						$summary_with_note['nota'] = (string) ( $point['nota'] ?? '' );
-						$locations[ $loc_key ]['proyectos'][] = $summary_with_note;
-					}
-				} elseif ( ! is_wp_error( $lugares_terms ) && ! empty( $lugares_terms ) ) {
-					foreach ( $lugares_terms as $term ) {
-						$coords = CDP_Post_Types::resolve_lugar_coordinates( $term );
-						if ( null === $coords ) {
-							continue;
-						}
-
-						$mapped_this_post = true;
-						$loc_key          = $term->slug;
-
-						if ( ! isset( $locations[ $loc_key ] ) ) {
-							$locations[ $loc_key ] = array(
-								'slug'      => $term->slug,
-								'nombre'    => $term->name,
-								'lat'       => $coords['lat'],
-								'lng'       => $coords['lng'],
-								'proyectos' => array(),
-							);
-						}
-						$locations[ $loc_key ]['proyectos'][] = $project_summary;
-					}
-				}
-
-				if ( ! $mapped_this_post ) {
-					$unmapped++;
-				}
 			}
 			wp_reset_postdata();
 		}
 
 		wp_send_json_success(
 			array(
-				'locations' => array_values( $locations ),
-				'total'     => (int) $query->found_posts,
-				'unmapped'  => $unmapped,
+				'projects' => $projects,
+				'total'    => (int) $query->found_posts,
+			)
+		);
+	}
+
+	/**
+	 * Importa título, descripción, extracto, enlace e imagen destacada desde una página
+	 * existente de WordPress (solo usuarios autenticados con capacidad edit_posts).
+	 *
+	 * @return void
+	 */
+	public function handle_import_page_data(): void {
+		CDP_Security::send_ajax_security_headers();
+
+		if ( ! check_ajax_referer( 'cdp_admin_nonce', 'nonce', false ) || ! current_user_can( 'edit_posts' ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'Permisos insuficientes.', 'cartera-proyectos' ) ),
+				403
+			);
+		}
+
+		$page_id = isset( $_POST['page_id'] ) ? absint( $_POST['page_id'] ) : 0;
+		$page    = $page_id > 0 ? get_post( $page_id ) : null;
+
+		if ( ! $page instanceof WP_Post || 'page' !== $page->post_type || 'publish' !== $page->post_status ) {
+			wp_send_json_error(
+				array( 'message' => __( 'La página seleccionada no existe o no está publicada.', 'cartera-proyectos' ) ),
+				404
+			);
+		}
+
+		$raw_content = (string) $page->post_content;
+		$rendered    = wp_kses_post( apply_filters( 'the_content', $raw_content ) );
+		$plain_text  = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $rendered ) ) ?? '' );
+
+		$excerpt = has_excerpt( $page->ID )
+			? get_the_excerpt( $page->ID )
+			: wp_trim_words( $plain_text, 28, '...' );
+
+		// Si el contenido original contiene shortcodes complejos de maquetadores, entregar párrafos limpios.
+		$clean_content = str_contains( $raw_content, '[vc_' ) || str_contains( $raw_content, '[et_pb_' )
+			? wpautop( esc_html( $plain_text ) )
+			: wp_kses_post( $raw_content );
+
+		$thumb_id  = (int) get_post_thumbnail_id( $page->ID );
+		$thumb_url = $thumb_id > 0 ? (string) get_the_post_thumbnail_url( $page->ID, 'medium' ) : '';
+
+		wp_send_json_success(
+			array(
+				'id'            => $page->ID,
+				'title'         => get_the_title( $page->ID ),
+				'content'       => $clean_content,
+				'excerpt'       => $excerpt,
+				'url'           => esc_url_raw( (string) get_permalink( $page->ID ) ),
+				'thumbnail_id'  => $thumb_id,
+				'thumbnail_url' => esc_url_raw( $thumb_url ),
 			)
 		);
 	}

@@ -180,7 +180,15 @@ class CDP_Metaboxes {
 				'mediaBtnOds'       => __( 'Usar este ícono', 'cartera-proyectos' ),
 				'mediaTitleLogos'   => __( 'Seleccionar logo(s) institucional(es)', 'cartera-proyectos' ),
 				'mediaBtnLogos'     => __( 'Agregar logo(s)', 'cartera-proyectos' ),
+				'mediaTitleGallery' => __( 'Seleccionar fotos de referencia del proyecto', 'cartera-proyectos' ),
+				'mediaBtnGallery'   => __( 'Agregar foto(s)', 'cartera-proyectos' ),
 				'removeLabel'       => __( 'Quitar', 'cartera-proyectos' ),
+				'ajaxUrl'           => admin_url( 'admin-ajax.php' ),
+				'adminNonce'        => wp_create_nonce( 'cdp_admin_nonce' ),
+				'importingText'     => __( 'Importando datos de la página...', 'cartera-proyectos' ),
+				'importedText'      => __( '¡Datos importados correctamente! Revisa el título, descripción, extracto e imagen destacada.', 'cartera-proyectos' ),
+				'selectPageFirst'   => __( 'Primero selecciona una página existente en el desplegable.', 'cartera-proyectos' ),
+				'importErrorText'   => __( 'No se pudieron importar los datos de la página.', 'cartera-proyectos' ),
 				'leafletCss'        => 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
 				'leafletJs'         => 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
 			)
@@ -226,6 +234,7 @@ class CDP_Metaboxes {
 			'anio_fin'             => CDP_Security::sanitize_anio_fin( (string) get_post_meta( $post_id, '_cdp_anio_fin', true ) ),
 			'ods'                  => CDP_Security::sanitize_ods_list( get_post_meta( $post_id, '_cdp_ods', true ) ),
 			'puntos_mapa'          => CDP_Security::sanitize_map_points( get_post_meta( $post_id, '_cdp_puntos_mapa', true ) ),
+			'galeria'              => CDP_Security::sanitize_image_urls( get_post_meta( $post_id, '_cdp_galeria', true ) ),
 		);
 	}
 
@@ -339,8 +348,15 @@ class CDP_Metaboxes {
 							<?php endif; ?>
 						</select>
 						<p class="cdp-field-help">
-							<?php esc_html_e( 'Selecciona una página ya creada en tu WordPress para enlazarla automáticamente al proyecto.', 'cartera-proyectos' ); ?>
+							<?php esc_html_e( 'Selecciona una página ya creada en tu WordPress para enlazarla automáticamente o importar su título, descripción, extracto e imagen.', 'cartera-proyectos' ); ?>
 						</p>
+						<div class="cdp-import-row">
+							<button type="button" class="button button-secondary" data-cdp-import-page>
+								<span class="dashicons dashicons-download" aria-hidden="true" style="vertical-align:text-bottom;margin-right:3px;"></span>
+								<?php esc_html_e( 'Importar datos desde esta página', 'cartera-proyectos' ); ?>
+							</button>
+							<span class="cdp-import-status" data-cdp-import-status hidden></span>
+						</div>
 					</div>
 
 					<div class="cdp-field">
@@ -358,6 +374,25 @@ class CDP_Metaboxes {
 							<?php esc_html_e( 'Se utiliza si no seleccionaste una página existente (landing externa, informe o micrositio).', 'cartera-proyectos' ); ?>
 						</p>
 						<p class="cdp-field-warning" data-cdp-url-warning hidden></p>
+					</div>
+				</div>
+
+				<div class="cdp-section-heading" style="margin-top:16px;"><?php esc_html_e( 'Imágenes de Referencia del Proyecto (Popup — opcional)', 'cartera-proyectos' ); ?></div>
+				<div class="cdp-gallery-picker" data-cdp-gallery-picker>
+					<div class="cdp-logos-picker__header">
+						<span class="cdp-logos-picker__label"><?php esc_html_e( 'Sube fotos de campo, actividades o evidencias para mostrar una galería interactiva dentro del popup.', 'cartera-proyectos' ); ?></span>
+						<button type="button" class="button button-secondary" data-cdp-add-gallery>
+							<?php esc_html_e( '+ Subir / Seleccionar fotos', 'cartera-proyectos' ); ?>
+						</button>
+					</div>
+					<div class="cdp-gallery-picker__grid" data-cdp-gallery-list>
+						<?php foreach ( $meta['galeria'] as $img_url ) : ?>
+							<div class="cdp-gallery-thumb" data-cdp-gallery-item>
+								<img src="<?php echo esc_url( $img_url ); ?>" alt="" />
+								<input type="hidden" name="cdp_galeria[]" value="<?php echo esc_url( $img_url ); ?>" />
+								<button type="button" class="cdp-logo-thumb__remove" data-cdp-remove-gallery aria-label="<?php esc_attr_e( 'Quitar foto', 'cartera-proyectos' ); ?>">&times;</button>
+							</div>
+						<?php endforeach; ?>
 					</div>
 				</div>
 			</div>
@@ -657,6 +692,12 @@ class CDP_Metaboxes {
 			);
 		}
 		update_post_meta( $post_id, '_cdp_puntos_mapa', CDP_Security::sanitize_map_points( $raw_points ) );
+
+		// Guardar galería de imágenes de referencia del popup.
+		$raw_galeria = isset( $_POST['cdp_galeria'] ) && is_array( $_POST['cdp_galeria'] )
+			? array_map( 'esc_url_raw', wp_unslash( $_POST['cdp_galeria'] ) )
+			: array();
+		update_post_meta( $post_id, '_cdp_galeria', CDP_Security::sanitize_image_urls( $raw_galeria ) );
 	}
 
 	/**

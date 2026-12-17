@@ -110,6 +110,204 @@
 
 		// 4. Puntos manuales de intervención en el Mapa del Perú (Pestaña Mapa)
 		initAdminMapPoints(wrap);
+
+		// 5. Importador de datos desde página existente de WordPress
+		initPageImporter(wrap);
+
+		// 6. Galería de fotos de referencia del proyecto (Popup)
+		initGalleryPicker(wrap);
+	}
+
+	/**
+	 * Importa título, descripción, extracto, URL e imagen destacada desde una página existente.
+	 *
+	 * @param {HTMLElement} wrap
+	 */
+	function initPageImporter(wrap) {
+		const pageSelect = wrap.querySelector('[data-cdp-page-select]');
+		const importBtn = wrap.querySelector('[data-cdp-import-page]');
+		const statusEl = wrap.querySelector('[data-cdp-import-status]');
+		const urlInput = wrap.querySelector('[data-cdp-url-input]');
+
+		if (!pageSelect || !importBtn) {
+			return;
+		}
+
+		function showStatus(message, isError) {
+			if (!statusEl) {
+				return;
+			}
+			statusEl.textContent = message;
+			statusEl.classList.toggle('is-error', Boolean(isError));
+			statusEl.hidden = false;
+		}
+
+		importBtn.addEventListener('click', async () => {
+			const pageId = parseInt(pageSelect.value || '0', 10);
+			if (!pageId) {
+				showStatus(l10n.selectPageFirst || 'Primero selecciona una página existente.', true);
+				return;
+			}
+
+			importBtn.disabled = true;
+			showStatus(l10n.importingText || 'Importando datos de la página...', false);
+
+			const formData = new FormData();
+			formData.append('action', 'cdp_importar_pagina');
+			formData.append('nonce', l10n.adminNonce || '');
+			formData.append('page_id', String(pageId));
+
+			try {
+				const response = await fetch(l10n.ajaxUrl || window.ajaxurl || '', {
+					method: 'POST',
+					credentials: 'same-origin',
+					body: formData,
+				});
+
+				const payload = await response.json();
+				if (!payload || !payload.success || !payload.data) {
+					throw new Error('Invalid response');
+				}
+
+				const data = payload.data;
+
+				// 1. Editor de bloques (Gutenberg)
+				if (window.wp && window.wp.data && window.wp.data.dispatch) {
+					const editorDispatch = window.wp.data.dispatch('core/editor');
+					if (editorDispatch && typeof editorDispatch.editPost === 'function') {
+						const edits = {};
+						if (data.title) {
+							edits.title = data.title;
+						}
+						if (data.content) {
+							edits.content = data.content;
+						}
+						if (data.excerpt) {
+							edits.excerpt = data.excerpt;
+						}
+						if (data.thumbnail_id && data.thumbnail_id > 0) {
+							edits.featured_media = data.thumbnail_id;
+						}
+						editorDispatch.editPost(edits);
+					}
+				}
+
+				// 2. Editor Clásico (respaldo)
+				const classicTitle = document.getElementById('title');
+				if (classicTitle && data.title) {
+					classicTitle.value = data.title;
+					classicTitle.dispatchEvent(new Event('input', { bubbles: true }));
+				}
+				const classicExcerpt = document.getElementById('excerpt');
+				if (classicExcerpt && data.excerpt) {
+					classicExcerpt.value = data.excerpt;
+				}
+				if (data.content) {
+					if (window.tinymce && window.tinymce.get('content')) {
+						window.tinymce.get('content').setContent(data.content);
+					} else {
+						const classicContent = document.getElementById('content');
+						if (classicContent) {
+							classicContent.value = data.content;
+						}
+					}
+				}
+
+				if (urlInput && data.url && !urlInput.value.trim()) {
+					urlInput.value = data.url;
+				}
+
+				showStatus(
+					l10n.importedText || '¡Datos importados correctamente!',
+					false
+				);
+			} catch (error) {
+				showStatus(
+					l10n.importErrorText || 'No se pudieron importar los datos de la página.',
+					true
+				);
+			} finally {
+				importBtn.disabled = false;
+			}
+		});
+	}
+
+	/**
+	 * Selector múltiple de fotos de referencia para el popup del proyecto.
+	 *
+	 * @param {HTMLElement} wrap
+	 */
+	function initGalleryPicker(wrap) {
+		const picker = wrap.querySelector('[data-cdp-gallery-picker]');
+		if (!picker) {
+			return;
+		}
+		const addBtn = picker.querySelector('[data-cdp-add-gallery]');
+		const listEl = picker.querySelector('[data-cdp-gallery-list]');
+		if (!addBtn || !listEl) {
+			return;
+		}
+
+		addBtn.addEventListener('click', (event) => {
+			event.preventDefault();
+			if (typeof window.wp === 'undefined' || !window.wp.media) {
+				return;
+			}
+
+			const frame = window.wp.media({
+				title: l10n.mediaTitleGallery || 'Seleccionar fotos de referencia',
+				button: { text: l10n.mediaBtnGallery || 'Agregar foto(s)' },
+				library: { type: 'image' },
+				multiple: true,
+			});
+
+			frame.on('select', () => {
+				frame.state().get('selection').each((attachment) => {
+					const data = attachment.toJSON();
+					if (!data || !data.url) {
+						return;
+					}
+
+					const item = document.createElement('div');
+					item.className = 'cdp-gallery-thumb';
+					item.setAttribute('data-cdp-gallery-item', '');
+
+					const img = document.createElement('img');
+					img.src = data.url;
+					img.alt = data.alt || '';
+
+					const hidden = document.createElement('input');
+					hidden.type = 'hidden';
+					hidden.name = 'cdp_galeria[]';
+					hidden.value = data.url;
+
+					const removeBtn = document.createElement('button');
+					removeBtn.type = 'button';
+					removeBtn.className = 'cdp-logo-thumb__remove';
+					removeBtn.setAttribute('data-cdp-remove-gallery', '');
+					removeBtn.setAttribute('aria-label', l10n.removeLabel || 'Quitar');
+					removeBtn.textContent = '×';
+
+					item.appendChild(img);
+					item.appendChild(hidden);
+					item.appendChild(removeBtn);
+					listEl.appendChild(item);
+				});
+			});
+
+			frame.open();
+		});
+
+		listEl.addEventListener('click', (event) => {
+			const btn = event.target.closest('[data-cdp-remove-gallery]');
+			if (!btn) {
+				return;
+			}
+			const thumb = btn.closest('[data-cdp-gallery-item]');
+			if (thumb) {
+				thumb.remove();
+			}
+		});
 	}
 
 	/**
