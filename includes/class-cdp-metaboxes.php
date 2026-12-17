@@ -235,8 +235,13 @@ class CDP_Metaboxes {
 	 * @return array<string, mixed>
 	 */
 	public static function get_project_meta( int $post_id ): array {
+		$estado_guardado = CDP_Security::sanitize_estado( (string) get_post_meta( $post_id, '_cdp_estado', true ) );
+		$anio_fin        = CDP_Security::sanitize_anio_fin( (string) get_post_meta( $post_id, '_cdp_anio_fin', true ) );
+		$estado_efectivo = CDP_Security::resolve_effective_estado( $estado_guardado, $anio_fin );
+
 		return array(
-			'estado'               => CDP_Security::sanitize_estado( (string) get_post_meta( $post_id, '_cdp_estado', true ) ),
+			'estado'               => $estado_efectivo,
+			'estado_guardado'      => $estado_guardado,
 			'pagina_relacionada'   => absint( get_post_meta( $post_id, '_cdp_pagina_relacionada', true ) ),
 			'url_externa'          => esc_url_raw( (string) get_post_meta( $post_id, '_cdp_url_externa', true ) ),
 			'comportamiento_boton' => CDP_Security::sanitize_comportamiento( (string) get_post_meta( $post_id, '_cdp_comportamiento_boton', true ) ),
@@ -248,7 +253,7 @@ class CDP_Metaboxes {
 			'auspicio'             => sanitize_textarea_field( (string) get_post_meta( $post_id, '_cdp_auspicio', true ) ),
 			'auspicio_logos'       => CDP_Security::sanitize_logo_items( get_post_meta( $post_id, '_cdp_auspicio_logos', true ) ),
 			'anio_inicio'          => CDP_Security::sanitize_anio_inicio( (string) get_post_meta( $post_id, '_cdp_anio_inicio', true ) ),
-			'anio_fin'             => CDP_Security::sanitize_anio_fin( (string) get_post_meta( $post_id, '_cdp_anio_fin', true ) ),
+			'anio_fin'             => $anio_fin,
 			'ods'                  => CDP_Security::sanitize_ods_list( get_post_meta( $post_id, '_cdp_ods', true ) ),
 			'alcance_nacional'     => ! empty( get_post_meta( $post_id, '_cdp_alcance_nacional', true ) ) ? 1 : 0,
 			'pais_nombre'          => '' !== trim( (string) get_post_meta( $post_id, '_cdp_pais_nombre', true ) )

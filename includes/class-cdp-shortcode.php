@@ -146,6 +146,9 @@ class CDP_Shortcode {
 					'size'      => (string) $settings['modal_btn_tamano'],
 					'icon'      => (string) $settings['modal_btn_icono'],
 					'iconColor' => (string) $settings['modal_btn_icono_color'],
+					'target'    => in_array( (string) ( $settings['modal_btn_target'] ?? '_blank' ), array( '_blank', '_self' ), true )
+						? (string) $settings['modal_btn_target']
+						: '_blank',
 				),
 				'i18n'             => array(
 					'loading'        => __( 'Cargando proyectos...', 'cartera-proyectos' ),
@@ -476,28 +479,26 @@ class CDP_Shortcode {
 		}
 
 		if ( '' !== $estado ) {
-			if ( 'en_ejecucion' === $estado ) {
-				$query_args['meta_query'] = array(
-					'relation' => 'OR',
-					array(
-						'key'     => '_cdp_estado',
-						'value'   => 'en_ejecucion',
-						'compare' => '=',
-					),
-					array(
-						'key'     => '_cdp_estado',
-						'compare' => 'NOT EXISTS',
-					),
-				);
-			} else {
-				$query_args['meta_query'] = array(
-					array(
-						'key'     => '_cdp_estado',
-						'value'   => 'finalizado',
-						'compare' => '=',
-					),
-				);
+			// Evaluar el estado efectivo (incluye auto-finalizado por fecha de finalización pasada).
+			$probe_args                   = $query_args;
+			$probe_args['fields']         = 'ids';
+			$probe_args['posts_per_page'] = -1;
+			$probe_args['paged']          = 1;
+			$probe_args['no_found_rows']  = true;
+
+			$probe_ids    = get_posts( $probe_args );
+			$matching_ids = array();
+
+			foreach ( $probe_ids as $candidate_id ) {
+				$cid        = absint( $candidate_id );
+				$raw_estado = (string) get_post_meta( $cid, '_cdp_estado', true );
+				$raw_fin    = (string) get_post_meta( $cid, '_cdp_anio_fin', true );
+				if ( CDP_Security::resolve_effective_estado( $raw_estado, $raw_fin ) === $estado ) {
+					$matching_ids[] = $cid;
+				}
 			}
+
+			$query_args['post__in'] = ! empty( $matching_ids ) ? $matching_ids : array( 0 );
 		}
 
 		return new WP_Query( $query_args );
@@ -516,12 +517,7 @@ class CDP_Shortcode {
 		$settings  = CDP_Plugin::get_settings();
 		$ods_icons = is_array( $settings['ods_icons'] ?? null ) ? $settings['ods_icons'] : array();
 
-		$lineas  = get_the_terms( $post_id, 'cdp_linea_accion' );
 		$lugares = get_the_terms( $post_id, 'cdp_lugar' );
-
-		$linea_term  = ( ! is_wp_error( $lineas ) && ! empty( $lineas ) && $lineas[0] instanceof WP_Term ) ? $lineas[0] : null;
-		$linea_label = $linea_term ? $linea_term->name : '';
-		$linea_color = $linea_term ? CDP_Plugin::get_linea_color( $linea_term ) : '';
 
 		// Mostrar todos los lugares de intervención cuando hay 2 o más (taxonomía, puntos manuales o alcance nacional).
 		$lugar_names = array();
@@ -599,14 +595,9 @@ class CDP_Shortcode {
 					</div>
 				<?php endif; ?>
 
-				<div class="cdp-card__badges-top">
-					<?php if ( '' !== $linea_label ) : ?>
-						<span class="cdp-badge cdp-badge--linea" <?php echo '' !== $linea_color ? 'style="background-color:' . esc_attr( $linea_color ) . ';"' : ''; ?>><?php echo esc_html( $linea_label ); ?></span>
-					<?php else : ?>
+				<?php if ( '' !== $lugar_label ) : ?>
+					<div class="cdp-card__badges-top">
 						<span></span>
-					<?php endif; ?>
-
-					<?php if ( '' !== $lugar_label ) : ?>
 						<span class="cdp-badge cdp-badge--lugar" title="<?php echo esc_attr( $lugar_label ); ?>">
 							<svg class="cdp-icon-pin" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
 								<path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z"></path>
@@ -614,8 +605,8 @@ class CDP_Shortcode {
 							</svg>
 							<span><?php echo esc_html( $lugar_label ); ?></span>
 						</span>
-					<?php endif; ?>
-				</div>
+					</div>
+				<?php endif; ?>
 			</div>
 
 			<div class="cdp-card__body">

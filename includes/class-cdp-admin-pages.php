@@ -176,6 +176,11 @@ class CDP_Admin_Pages {
 			$modal_btn_peso = '400';
 		}
 
+		$modal_btn_target = isset( $input['modal_btn_target'] ) ? sanitize_text_field( (string) $input['modal_btn_target'] ) : '_blank';
+		if ( ! in_array( $modal_btn_target, array( '_blank', '_self' ), true ) ) {
+			$modal_btn_target = '_blank';
+		}
+
 		$modal_btn_icono = isset( $input['modal_btn_icono'] ) ? sanitize_key( (string) $input['modal_btn_icono'] ) : 'external-link';
 		if ( ! in_array( $modal_btn_icono, $allowed_icons, true ) ) {
 			$modal_btn_icono = 'external-link';
@@ -259,6 +264,7 @@ class CDP_Admin_Pages {
 			'modal_btn_texto'               => $modal_btn_texto,
 			'modal_btn_tamano'              => $modal_btn_tamano,
 			'modal_btn_peso'                => $modal_btn_peso,
+			'modal_btn_target'              => $modal_btn_target,
 			'modal_btn_bg'                  => CDP_Security::sanitize_hex_color_safe( (string) ( $input['modal_btn_bg'] ?? '' ), '#E36414' ),
 			'modal_btn_color'               => CDP_Security::sanitize_hex_color_safe( (string) ( $input['modal_btn_color'] ?? '' ), '#FFFFFF' ),
 			'modal_btn_icono'               => $modal_btn_icono,
@@ -702,6 +708,14 @@ class CDP_Admin_Pages {
 									<option value="600" <?php selected( $settings['modal_btn_peso'], '600' ); ?>>600 (SemiBold)</option>
 									<option value="700" <?php selected( $settings['modal_btn_peso'], '700' ); ?>>700 (Bold)</option>
 									<option value="800" <?php selected( $settings['modal_btn_peso'], '800' ); ?>>800 (ExtraBold)</option>
+								</select>
+							</div>
+
+							<div class="cdp-setting-item">
+								<label for="cdp_modal_btn_target"><?php esc_html_e( 'Abrir enlace en (Target)', 'cartera-proyectos' ); ?></label>
+								<select id="cdp_modal_btn_target" name="<?php echo esc_attr( CDP_OPTION_SETTINGS ); ?>[modal_btn_target]" class="cdp-input">
+									<option value="_blank" <?php selected( $settings['modal_btn_target'] ?? '_blank', '_blank' ); ?>><?php esc_html_e( 'Nueva pestaña (_blank)', 'cartera-proyectos' ); ?></option>
+									<option value="_self" <?php selected( $settings['modal_btn_target'] ?? '_blank', '_self' ); ?>><?php esc_html_e( 'Misma pestaña (_self)', 'cartera-proyectos' ); ?></option>
 								</select>
 							</div>
 

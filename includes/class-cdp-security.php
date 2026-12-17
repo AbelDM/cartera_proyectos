@@ -252,6 +252,152 @@ class CDP_Security {
 	}
 
 	/**
+	 * Determina si una cadena de fecha/año de finalización es estrictamente menor a la fecha actual.
+	 * Soporta años (ej. "2024"), mes y año (ej. "Marzo 2025", "03/2025", "2025-03")
+	 * y fechas completas (ej. "2025-05-15", "15/05/2025", "15 de mayo de 2025").
+	 *
+	 * @param string $fecha_fin Valor del campo de finalización del proyecto.
+	 * @return bool True si la fecha de finalización ya pasó.
+	 */
+	public static function is_fecha_fin_pasada( string $fecha_fin ): bool {
+		$raw = trim( $fecha_fin );
+		if ( '' === $raw ) {
+			return false;
+		}
+
+		$normalized = mb_strtolower( remove_accents( $raw ) );
+
+		// Textos explícitos que indican continuidad.
+		if ( preg_match( '/\b(en\s+curso|vigente|actualidad|presente|indefinido|continuo)\b/u', $normalized ) ) {
+			return false;
+		}
+
+		$today_y = (int) wp_date( 'Y' );
+		$today_m = (int) wp_date( 'n' );
+		$today_d = (int) wp_date( 'j' );
+
+		$months = array(
+			'enero'      => 1,
+			'ene'        => 1,
+			'january'    => 1,
+			'jan'        => 1,
+			'febrero'    => 2,
+			'feb'        => 2,
+			'february'   => 2,
+			'marzo'      => 3,
+			'mar'        => 3,
+			'march'      => 3,
+			'abril'      => 4,
+			'abr'        => 4,
+			'april'      => 4,
+			'apr'        => 4,
+			'mayo'       => 5,
+			'may'        => 5,
+			'junio'      => 6,
+			'jun'        => 6,
+			'june'       => 6,
+			'julio'      => 7,
+			'jul'        => 7,
+			'july'       => 7,
+			'agosto'     => 8,
+			'ago'        => 8,
+			'august'     => 8,
+			'aug'        => 8,
+			'septiembre' => 9,
+			'setiembre'  => 9,
+			'sept'       => 9,
+			'sep'        => 9,
+			'set'        => 9,
+			'september'  => 9,
+			'octubre'    => 10,
+			'oct'        => 10,
+			'october'    => 10,
+			'noviembre'  => 11,
+			'nov'        => 11,
+			'november'   => 11,
+			'diciembre'  => 12,
+			'dic'        => 12,
+			'december'   => 12,
+			'dec'        => 12,
+		);
+
+		$month_pattern = implode( '|', array_keys( $months ) );
+
+		// 1. Fecha completa ISO: YYYY-MM-DD o YYYY/MM/DD.
+		if ( preg_match( '/\b(19\d{2}|20\d{2}|21\d{2})[-\/](0?[1-9]|1[0-2])[-\/](0?[1-9]|[12]\d|3[01])\b/', $normalized, $m ) ) {
+			$y = (int) $m[1];
+			$mo = (int) $m[2];
+			$d = (int) $m[3];
+			return ( $y < $today_y ) || ( $y === $today_y && $mo < $today_m ) || ( $y === $today_y && $mo === $today_m && $d < $today_d );
+		}
+
+		// 2. Fecha completa DMY: DD/MM/YYYY o DD-MM-YYYY.
+		if ( preg_match( '/\b(0?[1-9]|[12]\d|3[01])[-\/](0?[1-9]|1[0-2])[-\/](19\d{2}|20\d{2}|21\d{2})\b/', $normalized, $m ) ) {
+			$d  = (int) $m[1];
+			$mo = (int) $m[2];
+			$y  = (int) $m[3];
+			return ( $y < $today_y ) || ( $y === $today_y && $mo < $today_m ) || ( $y === $today_y && $mo === $today_m && $d < $today_d );
+		}
+
+		// 3. Fecha textual con día: "15 de mayo de 2025" o "15 mayo 2025".
+		if ( preg_match( '/\b(0?[1-9]|[12]\d|3[01])\s+(?:de\s+)?(' . $month_pattern . ')\b\.?(?:\s+(?:de\s+|del\s+)?)?(19\d{2}|20\d{2}|21\d{2})\b/u', $normalized, $m ) ) {
+			$d  = (int) $m[1];
+			$mo = $months[ $m[2] ] ?? 12;
+			$y  = (int) $m[3];
+			return ( $y < $today_y ) || ( $y === $today_y && $mo < $today_m ) || ( $y === $today_y && $mo === $today_m && $d < $today_d );
+		}
+
+		// 4. Mes y año numérico: YYYY-MM o MM/YYYY.
+		if ( preg_match( '/\b(19\d{2}|20\d{2}|21\d{2})[-\/](0?[1-9]|1[0-2])\b/', $normalized, $m ) ) {
+			$y  = (int) $m[1];
+			$mo = (int) $m[2];
+			return ( $y < $today_y ) || ( $y === $today_y && $mo < $today_m );
+		}
+		if ( preg_match( '/\b(0?[1-9]|1[0-2])[-\/](19\d{2}|20\d{2}|21\d{2})\b/', $normalized, $m ) ) {
+			$mo = (int) $m[1];
+			$y  = (int) $m[2];
+			return ( $y < $today_y ) || ( $y === $today_y && $mo < $today_m );
+		}
+
+		// 5. Mes textual y año: "Marzo 2025", "Dic de 2024".
+		if ( preg_match_all( '/\b(' . $month_pattern . ')\b\.?(?:\s+(?:de\s+|del\s+)?)?(19\d{2}|20\d{2}|21\d{2})\b/u', $normalized, $matches, PREG_SET_ORDER ) ) {
+			$last = end( $matches );
+			$mo   = $months[ $last[1] ] ?? 12;
+			$y    = (int) $last[2];
+			return ( $y < $today_y ) || ( $y === $today_y && $mo < $today_m );
+		}
+
+		// 6. Solo año (4 dígitos): si es menor al año actual, está finalizado.
+		if ( preg_match_all( '/\b(19\d{2}|20\d{2}|21\d{2})\b/', $normalized, $year_matches ) ) {
+			$last_year = (int) end( $year_matches[1] );
+			return $last_year < $today_y;
+		}
+
+		return false;
+	}
+
+	/**
+	 * Resuelve el estado efectivo del proyecto combinando el estado guardado
+	 * y la fecha/año de finalización (si es menor a la actual, se marca como finalizado).
+	 *
+	 * @param string $estado_guardado Estado almacenado en meta (_cdp_estado).
+	 * @param string $anio_fin        Fecha o año de finalización (_cdp_anio_fin).
+	 * @return string 'finalizado' o 'en_ejecucion'.
+	 */
+	public static function resolve_effective_estado( string $estado_guardado, string $anio_fin ): string {
+		$clean = self::sanitize_estado( $estado_guardado );
+		if ( 'finalizado' === $clean ) {
+			return 'finalizado';
+		}
+
+		if ( self::is_fecha_fin_pasada( $anio_fin ) ) {
+			return 'finalizado';
+		}
+
+		return $clean;
+	}
+
+	/**
 	 * Genera el archivo .htaccess en la raíz del plugin para bloquear listado de
 	 * directorios y acceso HTTP directo a archivos PHP y archivos sensibles.
 	 *

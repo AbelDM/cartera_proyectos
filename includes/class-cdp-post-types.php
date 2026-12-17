@@ -238,7 +238,9 @@ class CDP_Post_Types {
 				break;
 
 			case 'cdp_estado':
-				$estado = CDP_Security::sanitize_estado( (string) get_post_meta( $post_id, '_cdp_estado', true ) );
+				$estado_raw = (string) get_post_meta( $post_id, '_cdp_estado', true );
+				$anio_fin   = (string) get_post_meta( $post_id, '_cdp_anio_fin', true );
+				$estado     = CDP_Security::resolve_effective_estado( $estado_raw, $anio_fin );
 				if ( 'finalizado' === $estado ) {
 					echo '<span class="cdp-admin-pill cdp-admin-pill--finalizado">' . esc_html__( 'Finalizado', 'cartera-proyectos' ) . '</span>';
 				} else {

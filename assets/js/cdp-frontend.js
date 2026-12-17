@@ -470,7 +470,9 @@
 						(isSelected ? 'is-selected' : '') +
 						'" data-cdp-map-project="' +
 						escapeHtml(proj.id) +
-						'" role="button" tabindex="0">' +
+						'" role="button" tabindex="0" aria-expanded="' +
+						(isSelected ? 'true' : 'false') +
+						'">' +
 						'<div class="cdp-map-project-main">' +
 						(proj.portada ? '<img src="' + escapeHtml(proj.portada) + '" alt="' + escapeHtml(proj.titulo) + '" loading="lazy" />' : '') +
 						'<div class="cdp-map-project-info">' +
@@ -590,6 +592,19 @@
 					return;
 				}
 				const projId = parseInt(card.dataset.cdpMapProject || '0', 10);
+				if (selectedMapProjectId === projId) {
+					selectedMapProjectId = null;
+					activePointMarkers = new Map();
+					if (mapMarkersLayer) {
+						mapMarkersLayer.clearLayers();
+					}
+					if (mapInstance) {
+						mapInstance.closePopup();
+						mapInstance.flyTo([-9.19, -75.0152], 5, { duration: 0.6 });
+					}
+					renderMapProjectsSidebar(currentMapProjects);
+					return;
+				}
 				const found = currentMapProjects.find((item) => item.id === projId);
 				if (found) {
 					selectedMapProjectId = found.id;
@@ -1071,11 +1086,15 @@
 			if (data.url_externa) {
 				const btnSize = ['sm', 'md', 'lg'].includes(modalBtnCfg.size) ? modalBtnCfg.size : 'md';
 				const btnText = modalBtnCfg.text || i18n.visitExternal || 'Ir al sitio del proyecto';
+				const btnTarget = modalBtnCfg.target === '_self' ? '_self' : '_blank';
+				const targetAttr = btnTarget === '_blank' ? ' target="_blank" rel="noopener noreferrer"' : ' target="_self"';
 				const iconSvg = getModalButtonIconSvg(modalBtnCfg.icon || 'external-link');
 				ctaBtnHtml =
 					'<a href="' +
 					escapeHtml(data.url_externa) +
-					'" target="_blank" rel="noopener noreferrer" class="cdp-modal__cta cdp-modal__cta--' +
+					'"' +
+					targetAttr +
+					' class="cdp-modal__cta cdp-modal__cta--' +
 					escapeHtml(btnSize) +
 					'">' +
 					'<span>' +
