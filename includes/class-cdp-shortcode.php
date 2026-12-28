@@ -22,6 +22,13 @@ class CDP_Shortcode {
 	private static bool $modal_rendered = false;
 
 	/**
+	 * Bandera para evitar encolar/inyectar estilos inline duplicados en una misma carga.
+	 *
+	 * @var bool
+	 */
+	private static bool $assets_enqueued = false;
+
+	/**
 	 * Constructor.
 	 */
 	public function __construct() {
@@ -53,10 +60,16 @@ class CDP_Shortcode {
 
 	/**
 	 * Encola los assets frontend e inyecta las variables CSS configuradas en Ajustes.
+	 * Reutilizable desde [cartera_proyectos] y [cartera_proyectos_slider] (WPBakery).
 	 *
 	 * @return void
 	 */
-	private function enqueue_frontend_assets(): void {
+	public static function ensure_frontend_assets(): void {
+		if ( self::$assets_enqueued ) {
+			return;
+		}
+		self::$assets_enqueued = true;
+
 		$settings = CDP_Plugin::get_settings();
 
 		wp_enqueue_style( 'cdp-frontend-css' );
@@ -192,7 +205,7 @@ class CDP_Shortcode {
 		if ( ! is_array( $atts ) ) {
 			$atts = array();
 		}
-		$this->enqueue_frontend_assets();
+		self::ensure_frontend_assets();
 
 		$settings = CDP_Plugin::get_settings();
 
@@ -422,10 +435,7 @@ class CDP_Shortcode {
 			</nav>
 		</section>
 		<?php
-		if ( ! self::$modal_rendered ) {
-			self::$modal_rendered = true;
-			self::render_modal_shell();
-		}
+		self::ensure_modal_shell();
 
 		return (string) ob_get_clean();
 	}
@@ -839,6 +849,18 @@ class CDP_Shortcode {
 			);
 
 			self::render_hierarchical_term_options( $terms, $selected, (int) $term->term_id, $depth + 1 );
+		}
+	}
+
+	/**
+	 * Garantiza que el modal de ficha técnica se imprima una sola vez por página.
+	 *
+	 * @return void
+	 */
+	public static function ensure_modal_shell(): void {
+		if ( ! self::$modal_rendered ) {
+			self::$modal_rendered = true;
+			self::render_modal_shell();
 		}
 	}
 

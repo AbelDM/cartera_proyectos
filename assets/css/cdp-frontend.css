@@ -1826,3 +1826,307 @@ body.cdp-modal-open {
 		grid-template-columns: 1fr;
 	}
 }
+
+/* ==========================================================================
+   Slider Minimalista de Proyectos (WPBakery Page Builder / Shortcode)
+   ========================================================================== */
+.cdp-slider-wrap {
+	position: relative;
+	width: 100%;
+	font-family: inherit;
+	--cdp-slider-gap: 20px;
+	--cdp-slides-visible: var(--cdp-slides-desktop, 3);
+}
+
+.cdp-slider-viewport {
+	position: relative;
+}
+
+.cdp-slider-track {
+	display: flex;
+	gap: var(--cdp-slider-gap);
+	overflow-x: auto;
+	scroll-snap-type: x mandatory;
+	scroll-behavior: smooth;
+	scrollbar-width: none;
+	-ms-overflow-style: none;
+	padding: 6px 2px 14px;
+}
+
+.cdp-slider-track::-webkit-scrollbar {
+	display: none;
+}
+
+.cdp-slider-track:focus {
+	outline: none;
+}
+
+.cdp-slider-card {
+	flex: 0 0 calc((100% - (var(--cdp-slider-gap) * (var(--cdp-slides-visible) - 1))) / var(--cdp-slides-visible));
+	min-width: 0;
+	scroll-snap-align: start;
+	display: flex;
+	flex-direction: column;
+	background: #ffffff;
+	border: 1px solid rgba(15, 23, 42, 0.08);
+	border-radius: var(--cdp-radius, 14px);
+	overflow: hidden;
+	transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.cdp-slider-card:hover {
+	transform: translateY(-3px);
+	box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+	border-color: rgba(15, 23, 42, 0.14);
+}
+
+.cdp-slider-card--finalizado {
+	background: #f8fafc;
+	border-color: #cbd5e1;
+}
+
+.cdp-slider-card__media {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 16 / 10;
+	background: #f1f5f9;
+	overflow: hidden;
+}
+
+.cdp-slider-card__img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+	transition: transform 0.45s ease;
+}
+
+.cdp-slider-card:hover .cdp-slider-card__img {
+	transform: scale(1.04);
+}
+
+.cdp-slider-card__placeholder {
+	width: 100%;
+	height: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: #94a3b8;
+}
+
+.cdp-slider-card__location {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	max-width: calc(100% - 20px);
+	padding: 4px 9px;
+	border-radius: 999px;
+	background: rgba(15, 23, 42, 0.68);
+	backdrop-filter: blur(4px);
+	color: #ffffff;
+	font-size: 0.72rem;
+	font-weight: 400;
+	line-height: 1.2;
+}
+
+.cdp-slider-card__location span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.cdp-slider-card__body {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	padding: 1rem 1.1rem 1.05rem;
+	gap: 0.45rem;
+}
+
+.cdp-slider-card__meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 0.74rem;
+	color: #64748b;
+}
+
+.cdp-slider-card__period {
+	font-weight: 400;
+}
+
+.cdp-slider-card__status {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-weight: 400;
+	font-size: 0.72rem;
+}
+
+.cdp-slider-card__status::before {
+	content: '';
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	display: inline-block;
+}
+
+.cdp-slider-card__status.is-activo {
+	color: #047857;
+}
+
+.cdp-slider-card__status.is-activo::before {
+	background: #10b981;
+}
+
+.cdp-slider-card__status.is-finalizado {
+	color: #475569;
+}
+
+.cdp-slider-card__status.is-finalizado::before {
+	background: #64748b;
+}
+
+.cdp-slider-card__title {
+	margin: 0;
+	font-size: 1rem;
+	font-weight: var(--cdp-title-weight, 600);
+	line-height: 1.35;
+	color: var(--cdp-title-color, #0f172a);
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	transition: color 0.2s ease;
+}
+
+.cdp-slider-card:hover .cdp-slider-card__title {
+	color: var(--cdp-title-hover, var(--cdp-accent, #e36414));
+}
+
+.cdp-slider-card__excerpt {
+	margin: 0;
+	font-size: 0.84rem;
+	line-height: 1.5;
+	color: #64748b;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+.cdp-slider-card__footer {
+	margin-top: auto;
+	padding-top: 0.55rem;
+}
+
+.cdp-slider-card__action {
+	appearance: none;
+	border: none;
+	background: transparent;
+	padding: 0;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 0.84rem;
+	font-weight: 400;
+	color: var(--cdp-primary, #0f4c5c);
+	text-decoration: none !important;
+	cursor: pointer;
+	transition: color 0.2s ease, gap 0.2s ease;
+}
+
+.cdp-slider-card__action:hover {
+	color: var(--cdp-accent, #e36414);
+	gap: 10px;
+}
+
+.cdp-slider-nav {
+	position: absolute;
+	top: 42%;
+	transform: translateY(-50%);
+	z-index: 4;
+	width: 38px;
+	height: 38px;
+	border-radius: 50%;
+	border: 1px solid rgba(15, 23, 42, 0.1);
+	background: rgba(255, 255, 255, 0.94);
+	color: #0f172a;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+	transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+}
+
+.cdp-slider-nav:hover {
+	background: var(--cdp-primary, #0f4c5c);
+	color: #ffffff;
+	border-color: var(--cdp-primary, #0f4c5c);
+}
+
+.cdp-slider-nav--prev {
+	left: -14px;
+}
+
+.cdp-slider-nav--next {
+	right: -14px;
+}
+
+.cdp-slider-dots {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	margin-top: 0.45rem;
+}
+
+.cdp-slider-dot {
+	appearance: none;
+	border: none;
+	padding: 0;
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: #cbd5e1;
+	cursor: pointer;
+	transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.cdp-slider-dot.is-active {
+	width: 22px;
+	background: var(--cdp-primary, #0f4c5c);
+}
+
+.cdp-slider-empty {
+	padding: 1.5rem;
+	text-align: center;
+	color: #64748b;
+	border: 1px dashed #cbd5e1;
+	border-radius: var(--cdp-radius, 14px);
+}
+
+@media (max-width: 960px) {
+	.cdp-slider-wrap {
+		--cdp-slides-visible: var(--cdp-slides-tablet, 2);
+	}
+
+	.cdp-slider-nav--prev {
+		left: 6px;
+	}
+
+	.cdp-slider-nav--next {
+		right: 6px;
+	}
+}
+
+@media (max-width: 640px) {
+	.cdp-slider-wrap {
+		--cdp-slides-visible: 1;
+	}
+}

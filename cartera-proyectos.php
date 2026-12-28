@@ -3,7 +3,7 @@
  * Plugin Name:       Cartera de Proyectos
  * Plugin URI:        https://github.com/AbelDM/cartera_proyectos
  * Description:       Gestiona y exhibe un portafolio profesional de proyectos sociales, ambientales e institucionales con filtros AJAX, trazabilidad de aliados y alineamiento visual a los 17 ODS de la ONU.
- * Version:           1.10.0
+ * Version:           1.11.0
  * Requires at least: 6.0
  * Requires PHP:      8.1
  * Author:            Abel Daza
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Constantes globales del plugin.
  */
-define( 'CDP_VERSION', '1.10.0' );
+define( 'CDP_VERSION', '1.11.0' );
 define( 'CDP_PLUGIN_FILE', __FILE__ );
 define( 'CDP_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CDP_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -41,6 +41,7 @@ require_once CDP_PLUGIN_DIR . 'includes/class-cdp-post-types.php';
 require_once CDP_PLUGIN_DIR . 'includes/class-cdp-metaboxes.php';
 require_once CDP_PLUGIN_DIR . 'includes/class-cdp-admin-pages.php';
 require_once CDP_PLUGIN_DIR . 'includes/class-cdp-shortcode.php';
+require_once CDP_PLUGIN_DIR . 'includes/class-cdp-wpbakery.php';
 require_once CDP_PLUGIN_DIR . 'includes/class-cdp-ajax.php';
 require_once CDP_PLUGIN_DIR . 'includes/class-cdp-updater.php';
 
@@ -92,6 +93,13 @@ final class CDP_Plugin {
 	public CDP_Shortcode $shortcode;
 
 	/**
+	 * Instancia de integración WPBakery Page Builder (slider minimalista).
+	 *
+	 * @var CDP_WPBakery
+	 */
+	public CDP_WPBakery $wpbakery;
+
+	/**
 	 * Instancia de endpoints AJAX.
 	 *
 	 * @var CDP_Ajax
@@ -127,6 +135,7 @@ final class CDP_Plugin {
 		$this->metaboxes   = new CDP_Metaboxes();
 		$this->admin_pages = new CDP_Admin_Pages();
 		$this->shortcode   = new CDP_Shortcode();
+		$this->wpbakery    = new CDP_WPBakery();
 		$this->ajax        = new CDP_Ajax();
 		$this->updater     = new CDP_Updater( CDP_UPDATE_URL );
 
