@@ -1,7 +1,7 @@
 <?php
 /**
  * Integración nativa con WPBakery Page Builder y shortcode [cartera_proyectos_slider].
- * Renderiza un slider minimalista de proyectos acoplable desde el constructor visual WPBakery.
+ * Renderiza un slider de proyectos acoplable desde el constructor visual WPBakery.
  *
  * @package CarteraProyectos
  */
@@ -24,7 +24,7 @@ class CDP_WPBakery {
 	}
 
 	/**
-	 * Registra el elemento "Slider de Proyectos (Minimalista)" en WPBakery Page Builder.
+	 * Registra el elemento "Slider de Proyectos" en WPBakery Page Builder.
 	 *
 	 * @return void
 	 */
@@ -73,10 +73,10 @@ class CDP_WPBakery {
 
 		vc_map(
 			array(
-				'name'        => __( 'Slider de Proyectos (Minimalista)', 'cartera-proyectos' ),
+				'name'        => __( 'Slider de Proyectos', 'cartera-proyectos' ),
 				'base'        => 'cartera_proyectos_slider',
 				'category'    => __( 'Cartera de Proyectos', 'cartera-proyectos' ),
-				'description' => __( 'Carrusel minimalista y responsivo de proyectos con apertura en popup o enlace directo.', 'cartera-proyectos' ),
+				'description' => __( 'Carrusel responsivo de proyectos con apertura en popup o enlace directo.', 'cartera-proyectos' ),
 				'icon'        => CDP_PLUGIN_URL . 'assets/images/plugin-icon.svg',
 				'params'      => array(
 					// Grupo: Contenido y Filtros.
@@ -192,7 +192,7 @@ class CDP_WPBakery {
 						'param_name'  => 'texto_boton',
 						'group'       => __( 'Diseño', 'cartera-proyectos' ),
 						'value'       => __( 'Ver proyecto', 'cartera-proyectos' ),
-						'description' => __( 'Texto minimalista de acción en la base de cada tarjeta.', 'cartera-proyectos' ),
+						'description' => __( 'Texto del enlace o botón de acción en la base de cada tarjeta.', 'cartera-proyectos' ),
 					),
 					array(
 						'type'       => 'dropdown',
@@ -388,7 +388,7 @@ class CDP_WPBakery {
 							data-cdp-slider-prev
 							aria-label="<?php esc_attr_e( 'Proyecto anterior', 'cartera-proyectos' ); ?>"
 						>
-							<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+							<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
 						</button>
 					<?php endif; ?>
 
@@ -528,7 +528,7 @@ class CDP_WPBakery {
 							data-cdp-slider-next
 							aria-label="<?php esc_attr_e( 'Siguiente proyecto', 'cartera-proyectos' ); ?>"
 						>
-							<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+							<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
 						</button>
 					<?php endif; ?>
 				</div>

@@ -1,9 +1,9 @@
 # Cartera de Proyectos (Plugin para WordPress)
 
-**Versión actual:** `1.11.0`  
+**Versión actual:** `1.11.1`  
 **Requisitos:** WordPress `6.0+` · PHP `8.1+` · Licencia `GPL v2 o posterior`
 
-**Cartera de Proyectos** es un plugin profesional, modular, ligero y blindado en seguridad para WordPress, diseñado para gestionar y exhibir portafolios de proyectos sociales, ambientales, comunitarios e institucionales mediante catálogo interactivo con filtros AJAX, Mapa del Perú, fichas técnicas en popup y un **Slider Minimalista nativo para WPBakery Page Builder**.
+**Cartera de Proyectos** es un plugin profesional, modular, ligero y blindado en seguridad para WordPress, diseñado para gestionar y exhibir portafolios de proyectos sociales, ambientales, comunitarios e institucionales mediante catálogo interactivo con filtros AJAX, Mapa del Perú, fichas técnicas en popup y un **Slider de Proyectos nativo para WPBakery Page Builder**.
 
 ---
 
@@ -30,8 +30,8 @@
   - Popups de marcador con **Dirigido a**, nota, miniaturas de fotos con Lightbox y enlace directo al proyecto.
 - **Métricas minimalistas:** contador de vistas y botón de compartir con contador en tarjetas y popup.
 
-### 3. Elemento nativo para WPBakery Page Builder: Slider Minimalista
-- Se acopla automáticamente en **WPBakery Page Builder** bajo la categoría **Cartera de Proyectos → Slider de Proyectos (Minimalista)** (`vc_map` en `vc_before_init`).
+### 3. Elemento nativo para WPBakery Page Builder: Slider de Proyectos
+- Se acopla automáticamente en **WPBakery Page Builder** bajo la categoría **Cartera de Proyectos → Slider de Proyectos** (`vc_map` en `vc_before_init`).
 - También disponible como shortcode independiente: **`[cartera_proyectos_slider]`**.
 - **Sin dependencias externas** (CSS Scroll-Snap + JavaScript nativo ligero, sin jQuery ni Slick/Swiper).
 - **Opciones configurables en WPBakery:**
@@ -56,7 +56,7 @@ En **Cartera de Proyectos → Ajustes → Popup de Proyectos** se pueden persona
 ```
 *(Las columnas, filtros, orden y cantidad por página se controlan globalmente desde **Ajustes**, aunque también aceptan sobreescritura puntual: `[cartera_proyectos columnas="2" mostrar_filtros="si" orden="DESC" linea="" lugar="" estado=""]`.)*
 
-### Slider Minimalista (WPBakery o Shortcode)
+### Slider de Proyectos (WPBakery o Shortcode)
 ```text
 [cartera_proyectos_slider slides_desktop="3" slides_tablet="2" limite="8" autoplay="si" velocidad="4500" mostrar_flechas="si" mostrar_puntos="si" accion_clic="auto"]
 ```
@@ -125,11 +125,11 @@ cartera-proyectos/
 
 ## Instalación
 
-1. Descarga el archivo `cartera-proyectos-1.11.0.zip` desde este repositorio o desde el repositorio de actualizaciones.
+1. Descarga el archivo `cartera-proyectos-1.11.1.zip` desde este repositorio o desde el repositorio de actualizaciones.
 2. En WordPress, ve a **Plugins → Añadir nuevo → Subir plugin**, selecciona el `.zip` y haz clic en **Instalar ahora**.
 3. Activa **Cartera de Proyectos**.
 4. Configura colores, columnas y opciones del popup en **Cartera de Proyectos → Ajustes**.
-5. Inserta `[cartera_proyectos]` en tu página principal de proyectos o agrega el elemento **Slider de Proyectos (Minimalista)** desde **WPBakery Page Builder**.
+5. Inserta `[cartera_proyectos]` en tu página principal de proyectos o agrega el elemento **Slider de Proyectos** desde **WPBakery Page Builder**.
 
 ---
 

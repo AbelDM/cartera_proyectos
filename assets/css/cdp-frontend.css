@@ -2046,36 +2046,65 @@ body.cdp-modal-open {
 }
 
 .cdp-slider-nav {
+	appearance: none;
 	position: absolute;
 	top: 42%;
 	transform: translateY(-50%);
-	z-index: 4;
-	width: 38px;
-	height: 38px;
-	border-radius: 50%;
-	border: 1px solid rgba(15, 23, 42, 0.1);
-	background: rgba(255, 255, 255, 0.94);
-	color: #0f172a;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
+	z-index: 6;
+	width: 30px !important;
+	height: 30px !important;
+	min-width: 30px !important;
+	min-height: 30px !important;
+	padding: 0 !important;
+	margin: 0 !important;
+	line-height: 1 !important;
+	border-radius: 50% !important;
+	border: 1px solid rgba(15, 23, 42, 0.16) !important;
+	background: #ffffff !important;
+	color: #0f172a !important;
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
 	cursor: pointer;
-	box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
-	transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+	box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16) !important;
+	transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
 }
 
-.cdp-slider-nav:hover {
-	background: var(--cdp-primary, #0f4c5c);
-	color: #ffffff;
-	border-color: var(--cdp-primary, #0f4c5c);
+.cdp-slider-nav[hidden] {
+	display: none !important;
+}
+
+.cdp-slider-nav svg {
+	width: 15px !important;
+	height: 15px !important;
+	min-width: 15px !important;
+	min-height: 15px !important;
+	display: block !important;
+	flex-shrink: 0;
+	fill: none !important;
+	stroke: #0f172a !important;
+	stroke-width: 2.4;
+	pointer-events: none;
+}
+
+.cdp-slider-nav:hover,
+.cdp-slider-nav:focus-visible {
+	background: var(--cdp-primary, #0f4c5c) !important;
+	color: #ffffff !important;
+	border-color: var(--cdp-primary, #0f4c5c) !important;
+}
+
+.cdp-slider-nav:hover svg,
+.cdp-slider-nav:focus-visible svg {
+	stroke: #ffffff !important;
 }
 
 .cdp-slider-nav--prev {
-	left: -14px;
+	left: 8px;
 }
 
 .cdp-slider-nav--next {
-	right: -14px;
+	right: 8px;
 }
 
 .cdp-slider-dots {
