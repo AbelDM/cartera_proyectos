@@ -1,6 +1,6 @@
 # Cartera de Proyectos (Plugin para WordPress)
 
-**Versión actual:** `1.11.2`  
+**Versión actual:** `1.11.3`  
 **Requisitos:** WordPress `6.0+` · PHP `8.1+` · Licencia `GPL v2 o posterior`
 
 **Cartera de Proyectos** es un plugin profesional, modular, ligero y blindado en seguridad para WordPress, diseñado para gestionar y exhibir portafolios de proyectos sociales, ambientales, comunitarios e institucionales mediante catálogo interactivo con filtros AJAX, Mapa del Perú, fichas técnicas en popup y un **Slider de Proyectos nativo para WPBakery Page Builder**.
@@ -125,7 +125,7 @@ cartera-proyectos/
 
 ## Instalación
 
-1. Descarga el archivo `cartera-proyectos-1.11.2.zip` desde este repositorio o desde el repositorio de actualizaciones.
+1. Descarga el archivo `cartera-proyectos-1.11.3.zip` desde este repositorio o desde el repositorio de actualizaciones.
 2. En WordPress, ve a **Plugins → Añadir nuevo → Subir plugin**, selecciona el `.zip` y haz clic en **Instalar ahora**.
 3. Activa **Cartera de Proyectos**.
 4. Configura colores, columnas y opciones del popup en **Cartera de Proyectos → Ajustes**.
